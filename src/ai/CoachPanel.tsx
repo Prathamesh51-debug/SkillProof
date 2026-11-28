@@ -7,12 +7,8 @@ import {
   type Coaching,
   type Grant,
 } from "./consent";
-import {
-  cloudConfigured,
-  cloudHint,
-  deviceHint,
-  firebaseConfigured,
-} from "./firebase";
+import { cloudConfigured, firebaseConfigured } from "./config";
+import { coachingFailure } from "./failure";
 
 export function CoachPanel({
   session,
@@ -97,6 +93,8 @@ export function CoachPanel({
       await durableCheck(exact, current.generation, current.version);
       controller.signal.throwIfAborted();
       if (!active.current) return;
+      const { deviceHint } = await import("./firebase");
+      controller.signal.throwIfAborted();
       const result = await deviceHint(exact, controller.signal, (n) => {
         if (active.current)
           setMessage(`Preparing the device model… ${Math.round(n * 100)}%`);
@@ -117,11 +115,8 @@ export function CoachPanel({
       setMessage(
         "Device hint received. Check the reasoning against your code.",
       );
-    } catch {
-      if (active.current)
-        setMessage(
-          "Device coaching did not return a current, valid hint. Check Settings and model availability, then retry. No cloud fallback was used.",
-        );
+    } catch (error) {
+      if (active.current) setMessage(coachingFailure(error, "device"));
     } finally {
       if (active.current) setBusy(false);
     }
@@ -140,6 +135,8 @@ export function CoachPanel({
     try {
       const current = await prepare("cloud");
       consent.recheck();
+      const { cloudHint } = await import("./firebase");
+      consent.recheck();
       const result = await cloudHint(consent, () =>
         durableCheck(consent.payload, current.generation, current.version),
       );
@@ -153,11 +150,8 @@ export function CoachPanel({
       setMessage(
         "Cloud hint received. Treat it as coaching, not a correctness verdict.",
       );
-    } catch {
-      if (active.current)
-        setMessage(
-          "Cloud coaching failed, was revoked, or became outdated. Check App Check registration and connectivity, then review and approve again.",
-        );
+    } catch (error) {
+      if (active.current) setMessage(coachingFailure(error, "cloud"));
     } finally {
       if (active.current) setBusy(false);
     }

@@ -1,0 +1,89 @@
+# SkillProof
+
+**Make the skill yours.** A local-first JavaScript practice workbench for understanding, changing and independently revisiting code.
+
+Start with a small project, explain its original behavior, predict a result, repair an implementation and run authored checks. Optional Firebase coaching offers contextual hints. A different challenge disables in-app assistance, and a retention task opens 24 hours after a successful transfer attempt.
+
+## Run locally
+
+Use Node.js **24.12 or newer**, npm and desktop Chrome. The project was also exercised on the installed Node 24.11.1, which produced Firebase engine warnings; use the supported version for a fresh setup.
+
+```powershell
+cd D:\SkillProof
+npm ci
+npm run dev
+```
+
+Open **http://127.0.0.1:5195**. The three projects, authored hints, runner and local learning record work without Firebase configuration. This is a separate repository; Threadmark is unchanged.
+
+For the production/offline build:
+
+```powershell
+npm run build
+npm run preview
+```
+
+Open **http://127.0.0.1:5196** once online and wait for **offline ready**. Reload that same origin offline. Browser storage belongs to its origin: port 5195 and port 5196 have separate sessions.
+
+## What is included
+
+- Shopping cart: quantities, per-line discounts, coupon boundaries and shipping rules.
+- Room scheduler: half-open overlap, room-specific conflicts and opening hours.
+- Orders dashboard: paid-only revenue, grouping and filtered averages.
+- Nine authored challenges with checked reference solutions and 5–6 cases each.
+- Automatic IndexedDB draft saving, revision-bound test results, assistance and checked-prediction history.
+- Browser-contained JavaScript execution with network/storage isolation and a deadline.
+- Device-only hints and explicitly approved cloud coaching using the Firebase AI Logic SDK.
+- Independent transfer tasks, delayed retests, Markdown learning records and JSON backup/restore.
+- Offline production application shell and responsive keyboard-accessible screens.
+
+## Configure actual Firebase coaching
+
+1. Copy `.env.example` to ignored `.env.local`.
+2. Add a Firebase Web app’s `apiKey`, `projectId` and `appId`. These Web configuration fields are public application identifiers, not a service-account credential.
+3. Enable Firebase AI Logic with the Gemini Developer API in that project.
+4. For local development set `VITE_APPCHECK_LOCAL_DEBUG=true`. Restart Vite and request cloud coaching once. Privately register the SDK-generated App Check debug token in Firebase Console → App Check → Apps → Manage debug tokens. Never put the token in chat, logs, a screenshot or Git. The Firebase SDK itself exposes its initial debug token in the development browser console; application code does not log it.
+5. For device hints use supported **desktop Chrome 139+**, enable the model as described in Firebase’s guide, and allow its initial download. Settings includes an availability check. That check alone does not prove inference works.
+6. Open a practice project and choose **Get a device hint**. A successful result reports `ON_DEVICE`. For cloud coaching choose **Review cloud payload**, inspect the JSON, **Approve this payload**, then **Get cloud coaching**. A successful result reports `IN_CLOUD`.
+
+Private hints use `ONLY_ON_DEVICE`; failures never silently send the draft to cloud. Cloud hints use `ONLY_IN_CLOUD` with App Check and `gemini-3.5-flash-lite`. The exact current user payload is approved; the fixed coaching instruction is in `src/ai/firebase.ts`. Edits, revocation, cross-tab changes, reset and navigation invalidate pending responses. Only selected current practice content is sent, not the entire learning history.
+
+[Firebase hybrid setup](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [Inference configuration](https://firebase.google.com/docs/ai-logic/hybrid/web/configuration-options) · [App Check](https://firebase.google.com/docs/ai-logic/app-check)
+
+## Manual acceptance test
+
+1. Start the shopping cart. Explain why the original function ignores quantity. Predict its actual result, **500**.
+2. Run the starter: some checks fail. Open a written hint or request configured AI coaching; assistance is recorded.
+3. Repair the implementation and run checks. You can reveal the practice reference solution if needed; that is also recorded as assistance.
+4. Select **Start independent challenge**. Coaching and solution controls disappear. Implement the new coupon rule and pass its checks.
+5. Select **Schedule retention check**. It stays locked for 24 hours. The automated test uses an explicitly simulated clock; no actual learner-retention outcome is claimed.
+6. Visit Progress and export a report. Initial wrong predictions remain recorded after corrections.
+7. Edit a draft, navigate away and return; it should persist. Editing code hides the old passing result.
+8. In Settings download a backup, restore it and reopen the project. Restore replaces local sessions; export first if you want to preserve current work.
+
+## Verification
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+npm run format:check
+```
+
+Playwright uses installed Google Chrome. Browser execution and IndexedDB are real. Coaching tests run the actual Firebase adapter against a controlled Chrome-model fixture and intercepted Firebase/App Check responses. They do **not** establish genuine model access or coaching quality. See runtime status.
+
+## Boundaries
+
+This first release supports controlled projects, not arbitrary repository uploads, dependency installation or server-side execution. It stores the full current session and up to 200 attempts; it refuses further history rather than discarding milestones silently. Browser backups are private data and are bounded to 32 MB.
+
+The worker/iframe runner provides browser containment and interruption, not a hardened multi-tenant execution service or a hard memory quota. Test cases and authored solutions can be inspected in client code. External help and device-clock changes cannot be detected. Results are self-directed practice records, not certificates, hiring decisions or proof of general mastery. AI feedback can be wrong, and an explanation-length check does not verify understanding.
+
+Effectiveness versus ordinary exercises plus an existing assistant remains untested. The pilot protocol describes an honest way to measure it.
+
+## Delivery
+
+Design · Implementation plan · Progress and review · Demo and submission
+
+Apache 2.0. Selected Firebase/local-storage/offline patterns were adapted from Threadmark, retaining its license. No private research records, databases or credentials are included.

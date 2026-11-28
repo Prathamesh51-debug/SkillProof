@@ -5,7 +5,7 @@ import {
   deviceAvailability,
   firebaseConfigured,
   localDebug,
-} from "./firebase";
+} from "./config";
 
 export function Configuration() {
   const [availability, setAvailability] = useState("Not checked");
