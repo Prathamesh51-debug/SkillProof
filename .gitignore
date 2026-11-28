@@ -2,8 +2,12 @@ node_modules/
 dist/
 .env*
 !.env.example
+!.env.production.example
 test-results/
 playwright-report/
 *.log
 *.local
 coverage/
+.tools/
+.release/
+.firebase-emulator.local.json

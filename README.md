@@ -16,7 +16,7 @@ npm run dev
 
 Open **http://127.0.0.1:5195**. The three projects, authored hints, runner and local learning record work without Firebase configuration. This is a separate repository; Threadmark is unchanged.
 
-For the production/offline build:
+For a local offline preview:
 
 ```powershell
 npm run build
@@ -83,6 +83,8 @@ The worker/iframe runner provides browser containment and interruption, not a ha
 Effectiveness versus ordinary exercises plus an existing assistant remains untested. The pilot protocol describes an honest way to measure it.
 
 ## Delivery
+
+The separate Firebase Web app and Hosting site are configured in project `threadmark-ec9cb`; no app content has been deployed. `npm run release:build` validates production settings, builds `dist` and records an offline asset manifest. `npm run hosting:verify` checks the build through the local Firebase Hosting emulator. Use the dedicated `hosting:skillproof` target only after deployment authorization. See the delivery guide for the exact command and required hosted-browser acceptance checks.
 
 Design · Implementation plan · Progress and review · Demo and submission
 

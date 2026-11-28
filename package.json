@@ -14,7 +14,11 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "format:check": "prettier --check src e2e eslint.config.js vite.config.ts playwright.config.ts index.html tsconfig.json package.json firebase.json README.md"
+    "format:check": "prettier --check src e2e scripts eslint.config.js vite.config.ts playwright.config.ts index.html tsconfig.json package.json firebase.json README.md",
+    "release:check": "node scripts/release.mjs",
+    "release:build": "npm run typecheck && node scripts/release.mjs --build",
+    "firebase": "node scripts/firebase.mjs",
+    "hosting:verify": "node scripts/hosting-verify.mjs"
   },
   "dependencies": {
     "dexie": "4.4.7",
@@ -38,6 +42,7 @@
     "eslint": "10.15.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "fake-indexeddb": "6.2.8",
+    "firebase-tools": "15.37.0",
     "playwright": "1.65.1",
     "prettier": "3.10.1",
     "tailwindcss": "4.3.5",

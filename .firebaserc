@@ -1,0 +1,8 @@
+{
+  "projects": { "default": "threadmark-ec9cb" },
+  "targets": {
+    "threadmark-ec9cb": {
+      "hosting": { "skillproof": ["skillproof-ec9cb"] }
+    }
+  }
+}
