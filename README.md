@@ -27,6 +27,12 @@ Open **http://127.0.0.1:5196** once online and wait for **offline ready**. Reloa
 
 ## What is included
 
+**Project tutor:** open `http://127.0.0.1:5195/#/tutor`, choose a project folder or source files, inspect and select the files, then configure your goal, question count, difficulty and styles. For example, import Python/LangGraph code and request “45 Python questions covering this project, including unfamiliar routing scenarios.” Create the session and generate questions one at a time. Answer, review the AI feedback, then guide or generate the next question. Saved project sessions resume from this page and have a separate private learning-record export.
+
+Question generation and answer review support Firebase device-only tutoring or explicitly approved cloud requests. Every generated question must cite an exact quote from the selected source. Feedback is advisory; imported projects are never executed. The editable outline guides subsequent questions. Skipping and changing settings are available; changed settings create a fresh session while preserving earlier records. “Whole project” means all selected files within the displayed context limits, not unseen dependencies or omitted source.
+
+Import limits are 100 files, 40,000 source characters per file and 120,000 total. Device requests permit 16,000 characters of payload; cloud permits 180,000 including history. Nothing is silently truncated. Inspect source for embedded secrets before cloud approval. Folder reads are snapshots; reimport to use code changes. Tutor draft answers persist on assessment/skip, and the existing exercise backup does not cover tutor sessions.
+
 - Shopping cart: quantities, per-line discounts, coupon boundaries and shipping rules.
 - Room scheduler: half-open overlap, room-specific conflicts and opening hours.
 - Orders dashboard: paid-only revenue, grouping and filtered averages.

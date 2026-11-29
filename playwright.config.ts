@@ -18,10 +18,18 @@ export default defineConfig({
     },
     {
       name: "coaching",
-      testMatch: "coaching.pw.ts",
+      testMatch: ["coaching.pw.ts", "tutor.pw.ts", "tutor-consent.pw.ts"],
       use: { baseURL: "http://127.0.0.1:5197" },
     },
-    { name: "app", testIgnore: ["runner.pw.ts", "coaching.pw.ts"] },
+    {
+      name: "app",
+      testIgnore: [
+        "runner.pw.ts",
+        "coaching.pw.ts",
+        "tutor.pw.ts",
+        "tutor-consent.pw.ts",
+      ],
+    },
   ],
   webServer: [
     {

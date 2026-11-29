@@ -5,6 +5,7 @@ import { store } from "./store";
 import { download, learningReport } from "./report";
 import { Workspace } from "./Workspace";
 import { Configuration } from "./ai/Configuration";
+import { ProjectTutor } from "./tutor/ProjectTutor";
 
 function useRoute() {
   const [route, setRoute] = useState(location.hash.slice(2) || "projects");
@@ -115,6 +116,12 @@ export function App() {
         </a>
         <nav aria-label="Main navigation">
           <a
+            href="#/tutor"
+            aria-current={route === "tutor" ? "page" : undefined}
+          >
+            Project tutor
+          </a>
+          <a
             href="#/projects"
             aria-current={route === "projects" ? "page" : undefined}
           >
@@ -150,6 +157,8 @@ export function App() {
         )}
         {!loaded ? (
           <p className="loading">Opening your local workspace…</p>
+        ) : route === "tutor" ? (
+          <ProjectTutor />
         ) : projectId && session ? (
           <Workspace
             key={`${session.id}-${session.generation}-${session.stage}`}
@@ -180,9 +189,13 @@ export function App() {
                   can do it again.
                 </p>
                 <p className="subtle">
-                  Three hands-on JavaScript projects. Your work stays on this
-                  device.
+                  Import your own project for adaptive tutoring, or practise
+                  with the three guided JavaScript exercises. Your work stays on
+                  this device unless you approve a cloud request.
                 </p>
+                <a className="back-link" href="#/tutor">
+                  Learn from your own project →
+                </a>
               </div>
               <div className="learning-map" aria-label="Learning sequence">
                 <div className="bracket">&#123;</div>

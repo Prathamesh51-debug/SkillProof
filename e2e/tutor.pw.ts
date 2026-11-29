@@ -1,0 +1,180 @@
+import { test, expect } from "playwright/test";
+
+test("leaving during session creation does not commit a cancelled project", async ({
+  page,
+}) => {
+  await page.goto("/#/tutor");
+  await page.getByLabel("Choose source files").setInputFiles({
+    name: "graph.py",
+    mimeType: "text/plain",
+    buffer: Buffer.from("def route(state):\n    return state['next']\n"),
+  });
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve) => {
+      const r = indexedDB.open("skillproof-project-tutor-v1");
+      r.onsuccess = () => {
+        const db = r.result;
+        const tx = db.transaction("studies", "readwrite");
+        const table = tx.objectStore("studies");
+        const loop = () => {
+          table.count().onsuccess = () => {
+            if (
+              !(window as typeof window & { releaseTutor?: boolean })
+                .releaseTutor
+            )
+              loop();
+          };
+        };
+        tx.oncomplete = () => db.close();
+        loop();
+        resolve();
+      };
+    });
+  });
+  await page
+    .getByRole("button", { name: "Create learning session", exact: true })
+    .click();
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  const saved = await page.evaluate(async () => {
+    (window as typeof window & { releaseTutor?: boolean }).releaseTutor = true;
+    return new Promise<number>((resolve) => {
+      const r = indexedDB.open("skillproof-project-tutor-v1");
+      r.onsuccess = () => {
+        const db = r.result;
+        const tx = db.transaction("studies");
+        const count = tx.objectStore("studies").count();
+        count.onsuccess = () => resolve(count.result);
+        tx.oncomplete = () => db.close();
+      };
+    });
+  });
+  expect(saved).toBe(0);
+});
+
+test("imports a real project snapshot and adapts a saved tutoring session", async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(window, "LanguageModel", {
+      value: {
+        availability: async () => "available",
+        create: async () => ({
+          destroy() {},
+          prompt: async () => {
+            const requests =
+              Number(sessionStorage.getItem("fixture-tutor-requests") ?? 0) + 1;
+            sessionStorage.setItem("fixture-tutor-requests", String(requests));
+            const result =
+              requests === 2
+                ? {
+                    feedback:
+                      "Your explanation correctly follows the next field.",
+                    assessment: "supported",
+                    followUp: "Consider a missing next field.",
+                  }
+                : {
+                    outline: ["State routing", "Missing keys"],
+                    topic: "State routing",
+                    question:
+                      requests === 1
+                        ? "What does route return from state?"
+                        : "What if the next key is missing?",
+                    sourcePath: "graph.py",
+                    quote: "return state['next']",
+                    hypothetical: requests > 1,
+                  };
+            return JSON.stringify({ json: JSON.stringify(result) });
+          },
+        }),
+      },
+      configurable: true,
+    });
+  });
+  await page.goto("/#/tutor");
+  await page.getByLabel("Choose source files").setInputFiles({
+    name: "graph.py",
+    mimeType: "text/plain",
+    buffer: Buffer.from("def route(state):\n    return state['next']\n"),
+  });
+  await page
+    .getByLabel("Learning goal")
+    .fill(
+      "Ask about the whole LangGraph project and twist the routing examples",
+    );
+  await page.getByLabel("Number of questions").fill("45");
+  await page
+    .getByRole("button", { name: "Create learning session", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Generate first question", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "What does route return from state?",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Your answer")
+    .fill("It returns the value associated with the next key in state.");
+  await page
+    .getByRole("button", { name: "Review my answer", exact: true })
+    .click();
+  await expect(
+    page
+      .locator("article")
+      .getByText("Your explanation correctly follows the next field.", {
+        exact: true,
+      }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Your answer")
+    .fill("A different answer that has not been assessed.");
+  await expect(
+    page.getByRole("heading", {
+      name: "AI assessment: supported",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Generate next question", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByLabel("Your answer")
+    .fill("It returns the value associated with the next key in state.");
+  await page.reload();
+  await page.getByRole("button", { name: /Resume My project/ }).click();
+  await expect(
+    page
+      .locator("article")
+      .getByText("Your explanation correctly follows the next field.", {
+        exact: true,
+      }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Question 1 of 45", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Guide the next question")
+    .fill("Twist the missing-key scenario");
+  await page
+    .getByRole("button", { name: "Generate next question", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "What if the next key is missing?",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "test-results/project-tutor-mobile.png",
+    fullPage: true,
+  });
+});

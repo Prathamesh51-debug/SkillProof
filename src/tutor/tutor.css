@@ -1,0 +1,55 @@
+.project-tutor {
+  max-width: 1100px;
+  margin: auto;
+}
+.project-tutor .panel {
+  margin: 24px 0;
+  padding: 28px;
+}
+.project-tutor label {
+  display: block;
+  margin: 16px 0;
+}
+.project-tutor input:not([type="checkbox"]),
+.project-tutor textarea,
+.project-tutor select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.project-tutor input[type="checkbox"] {
+  margin-right: 12px;
+}
+.project-tutor button {
+  margin: 8px 12px 8px 0;
+}
+.project-tutor pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 350px;
+  overflow: auto;
+  padding: 16px;
+  background: #eef2fb;
+}
+.project-tutor summary {
+  cursor: pointer;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.project-tutor article {
+  margin: 28px 0;
+}
+.project-tutor .tutor-payload {
+  max-height: 320px;
+}
+.project-tutor h3 {
+  overflow-wrap: anywhere;
+}
+.project-tutor select {
+  border: 1px solid #bdc9df;
+  border-radius: 8px;
+  padding: 12px;
+  background: white;
+  color: #173155;
+  font: inherit;
+}
