@@ -56,7 +56,9 @@ test("reloads offline, runs real code and restores a backup", async ({
     .getByRole("button", { name: "Restore backup", exact: true })
     .click();
   await page
-    .getByLabel("Choose a SkillProof JSON backup to replace saved sessions")
+    .getByLabel(
+      "Choose a SkillProof JSON backup to replace authored exercise sessions",
+    )
     .setInputFiles(path!);
   await expect(
     page.getByText("Backup restored. Cloud approvals were not imported.", {

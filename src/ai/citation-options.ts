@@ -1,0 +1,21 @@
+/** Verbatim alternatives for Chrome's constrained decoder. The first excerpt
+ * is the current primary source; context selection rotates it. This validates
+ * copying, not the semantic correctness of a question.
+ */
+export function citationOptions(files: { path: string; text: string }[]) {
+  const file = files[0];
+  if (!file?.path || !file.text) throw new Error("No source excerpt to cite.");
+  const quotes = [
+    ...new Set(file.text.split(/\r?\n/).map((line) => line.trim())),
+  ]
+    .filter(
+      (line) =>
+        line.length >= 12 &&
+        line.length <= 160 &&
+        !/^(#|\/\/|\/\*|\*)/.test(line) &&
+        file.text.indexOf(line, file.text.indexOf(line) + 1) < 0,
+    )
+    .slice(0, 24);
+  if (!quotes.length) quotes.push(file.text.slice(0, 160));
+  return { path: file.path, quotes };
+}

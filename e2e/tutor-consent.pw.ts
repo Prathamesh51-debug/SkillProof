@@ -1,5 +1,186 @@
 import { test, expect } from "playwright/test";
 
+test("a cross-tab edit blocks stale tutor dispatch and private-record export", async ({
+  page,
+  context,
+}) => {
+  let externalCalls = 0;
+  await context.route("**/*", async (route) => {
+    if (new URL(route.request().url()).origin === "http://127.0.0.1:5197")
+      return route.continue();
+    externalCalls++;
+    return route.abort();
+  });
+  await page.goto("/#/tutor");
+  await page.getByLabel("Choose source files").setInputFiles({
+    name: "graph.py",
+    mimeType: "text/plain",
+    buffer: Buffer.from("def route(state):\n    return state['next']\n"),
+  });
+  await page
+    .getByRole("button", { name: "Create learning session", exact: true })
+    .click();
+  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("button", { name: "Generate first question", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Approve this payload", exact: true })
+    .click();
+  const second = await context.newPage();
+  await second.goto("/#/tutor");
+  await second.evaluate(async () => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("skillproof-project-tutor-v1");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("studies", "readwrite");
+        const table = tx.objectStore("studies");
+        const all = table.getAll();
+        all.onsuccess = () => {
+          const study = all.result[0];
+          table.put({
+            ...study,
+            version: study.version + 1,
+            name: "Updated in another tab",
+          });
+        };
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+  });
+  await page
+    .getByRole("button", { name: "Send approved request", exact: true })
+    .click();
+  await expect(page.getByText(/changed in another tab/)).toBeVisible();
+  expect(externalCalls).toBe(0);
+  const downloads: string[] = [];
+  page.on("download", (download) =>
+    downloads.push(download.suggestedFilename()),
+  );
+  await page
+    .getByRole("button", {
+      name: "Download private learning record",
+      exact: true,
+    })
+    .click();
+  await expect(page.getByText(/changed in another tab/)).toBeVisible();
+  await page.waitForTimeout(100);
+  expect(downloads).toEqual([]);
+});
+
+test("mixed tutoring modes retain separate question and assessment provenance", async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(window, "LanguageModel", {
+      configurable: true,
+      value: {
+        availability: async () => "available",
+        create: async () => ({
+          destroy() {},
+          prompt: async () =>
+            JSON.stringify({
+              outline: ["Routing"],
+              topic: "Routing",
+              question: "What does route return?",
+              sourcePath: "graph.py",
+              quote: "return state['next']",
+              hypothetical: false,
+            }),
+        }),
+      },
+    });
+  });
+  await context.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin === "http://127.0.0.1:5197") return route.continue();
+    if (url.hostname === "content-firebaseappcheck.googleapis.com")
+      return route.fulfill({
+        json: { token: "synthetic-attestation", ttl: "3600s" },
+      });
+    if (
+      url.hostname === "firebasevertexai.googleapis.com" &&
+      url.pathname.endsWith(":generateContent")
+    )
+      return route.fulfill({
+        json: {
+          candidates: [
+            {
+              content: {
+                role: "model",
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      json: JSON.stringify({
+                        feedback:
+                          "The explanation follows the selected source.",
+                        assessment: "supported",
+                        followUp: "Consider missing keys.",
+                      }),
+                    }),
+                  },
+                ],
+              },
+              finishReason: "STOP",
+            },
+          ],
+        },
+      });
+    return route.abort();
+  });
+  await page.goto("/#/tutor");
+  await page.getByLabel("Choose source files").setInputFiles({
+    name: "graph.py",
+    mimeType: "text/plain",
+    buffer: Buffer.from("def route(state):\n    return state['next']\n"),
+  });
+  await page
+    .getByRole("button", { name: "Create learning session", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Generate first question", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "What does route return?", exact: true }),
+  ).toBeVisible();
+  await page.getByLabel("Your answer").fill("It returns the next field.");
+  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("button", { name: "Review my answer", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Approve this payload", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Send approved request", exact: true })
+    .click();
+  await expect(
+    page
+      .locator("article")
+      .getByText("Assessment mode: cloud", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: /Resume My project/ }).click();
+  await expect(
+    page
+      .locator("article")
+      .getByText("Question mode: device only", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator("article")
+      .getByText("Assessment mode: cloud", { exact: true }),
+  ).toBeVisible();
+});
+
 test("cloud tutor requires approval of current source and discards a revoked response", async ({
   page,
   context,

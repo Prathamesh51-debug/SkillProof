@@ -428,7 +428,8 @@ function Settings({ onRestored }: { onRestored: (s: Session[]) => void }) {
         <p>
           Code, explanations and attempt history are saved in this browser’s
           IndexedDB. They are not synced to a server. Clearing browser storage
-          removes them; download a backup if you want to keep them.
+          removes them; download the relevant backup to keep them. Authored
+          exercises and project tutor sessions have separate backups.
         </p>
         <p>
           Device hints use Firebase’s device-only mode. Cloud coaching is
@@ -443,10 +444,15 @@ function Settings({ onRestored }: { onRestored: (s: Session[]) => void }) {
       </section>
       <Configuration />
       <section className="panel">
-        <h2>Backup & restore</h2>
+        <h2>Authored exercise backup & restore</h2>
         <p>
-          Backups include your code and explanations. Keep these files private.
-          Restoring replaces all sessions in this browser.
+          These backups include code and explanations from the authored
+          exercises. Keep these files private. Restoring replaces authored
+          exercise sessions in this browser.
+        </p>
+        <p>
+          For imported project learning sessions, use{" "}
+          <a href="#/tutor">project tutor backup & restore</a>.
         </p>
         <div className="actions">
           <button
@@ -473,7 +479,8 @@ function Settings({ onRestored }: { onRestored: (s: Session[]) => void }) {
         {confirm && (
           <div className="notice">
             <label htmlFor="restore">
-              Choose a SkillProof JSON backup to replace saved sessions
+              Choose a SkillProof JSON backup to replace authored exercise
+              sessions
             </label>
             <input
               id="restore"

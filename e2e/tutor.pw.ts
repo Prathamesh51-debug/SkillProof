@@ -1,5 +1,71 @@
 import { test, expect } from "playwright/test";
 
+test("restoring a tutor backup resets the mounted session and refreshes saved sessions", async ({
+  page,
+}) => {
+  await page.goto("/#/tutor");
+  await page.getByLabel("Choose source files").setInputFiles({
+    name: "graph.py",
+    mimeType: "text/plain",
+    buffer: Buffer.from("def route(state):\n    return state['next']\n"),
+  });
+  await page.getByLabel("Project name").fill("Backed up project");
+  await page
+    .getByRole("button", { name: "Create learning session", exact: true })
+    .click();
+  const exported = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download tutor backup", exact: true })
+    .click();
+  const stream = await (await exported).createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  await page.getByLabel("Project name").fill("Temporary session");
+  await page
+    .getByRole("button", {
+      name: "Start another session with these settings",
+      exact: true,
+    })
+    .click();
+  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("button", { name: "Generate first question", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Approve this payload", exact: true })
+    .click();
+  await page
+    .getByLabel("Choose a project tutor JSON backup (maximum 32 MB)")
+    .setInputFiles({
+      name: "tutor-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.concat(chunks),
+    });
+  await page
+    .getByRole("checkbox", { name: /I understand restoring replaces/ })
+    .check();
+  await page
+    .getByRole("button", {
+      name: "Replace tutor sessions from backup",
+      exact: true,
+    })
+    .click();
+  await expect(page.getByLabel("Choose source files")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Send approved request", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Resume Temporary session/ }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: /Resume Backed up project/ }).click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Backed up project · current session",
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+
 test("filters 13,299 project files before reading source contents", async ({
   page,
 }) => {
@@ -241,6 +307,9 @@ test("imports a real project snapshot and adapts a saved tutoring session", asyn
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();
   await page
+    .getByLabel("Learning outline (editable)")
+    .fill("My chosen routing focus");
+  await page
     .getByRole("button", { name: "Generate first question", exact: true })
     .click();
   await expect(
@@ -249,6 +318,9 @@ test("imports a real project snapshot and adapts a saved tutoring session", asyn
       exact: true,
     }),
   ).toBeVisible();
+  await expect(page.getByLabel("Learning outline (editable)")).toHaveValue(
+    "My chosen routing focus",
+  );
   await page
     .getByLabel("Your answer")
     .fill("It returns the value associated with the next key in state.");

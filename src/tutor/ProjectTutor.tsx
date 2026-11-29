@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   configSchema,
+  describeContext,
   makePayload,
+  locateQuestionSource,
   readAssessment,
   readQuestion,
   readOutline,
@@ -10,13 +12,20 @@ import {
   type TutorConfig,
   type SourceFile,
 } from "./model";
-import { listStudies, saveStudy, sessionTime } from "./storage";
+import {
+  assertStudyVersion,
+  getCurrentStudy,
+  listStudies,
+  saveStudy,
+  sessionTime,
+} from "./storage";
 import { cloudConfigured, firebaseConfigured } from "../ai/config";
 import { approvePayload, type Grant } from "../ai/consent";
 import { coachingFailure } from "../ai/failure";
 import { download } from "../report";
 import "./tutor.css";
 import { ImportPicker } from "./ImportPicker";
+import { TutorRecovery } from "./TutorRecovery";
 
 const defaults: TutorConfig = {
   goal: "Help me understand the entire selected project, then test my understanding with new scenarios.",
@@ -191,6 +200,9 @@ export function ProjectTutor() {
   function payloadFor(operation: Operation) {
     const s = current.current;
     if (!s) throw new Error("Create a session first.");
+    return payloadForStudy(s, operation);
+  }
+  function payloadForStudy(s: Study, operation: Operation) {
     readOutline(outline);
     if (operation === "question" && s.turns.length >= s.config.count)
       throw new Error(
@@ -243,27 +255,39 @@ export function ProjectTutor() {
       };
       const { projectTutorRequest } = await import("../ai/firebase");
       check();
+      const durableCheck = async () => {
+        await assertStudyVersion(s.id, s.version);
+        check();
+      };
+      await durableCheck();
       const result = await projectTutorRequest(
         payload,
         mode,
         abort.signal,
         check,
+        durableCheck,
       );
-      check();
+      await durableCheck();
       const next = { ...s, version: s.version + 1, updatedAt: sessionTime() };
       if (operation === "question") {
-        const question = readQuestion(result.raw, s.files);
-        next.outline = s.outline.length
-          ? readOutline(outline)
-          : question.outline;
+        const question = readQuestion(result.raw, s.files, s.turns);
+        const editedOutline = readOutline(outline);
+        next.outline = editedOutline.length ? editedOutline : question.outline;
         next.turns = [
           ...s.turns,
-          { question, answer: "", source: result.source },
+          {
+            question,
+            answer: "",
+            source: result.source,
+            sourceStartUtf16: locateQuestionSource(question, payload),
+          },
         ];
       } else {
         const assessment = readAssessment(result.raw);
         next.turns = s.turns.map((t, i) =>
-          i === s.turns.length - 1 ? { ...t, answer, assessment } : t,
+          i === s.turns.length - 1
+            ? { ...t, answer, assessment, assessmentSource: result.source }
+            : t,
         );
       }
       check();
@@ -307,7 +331,12 @@ export function ProjectTutor() {
         updatedAt: sessionTime(),
         turns: study.turns.map((t, i) =>
           i === study.turns.length - 1
-            ? { ...t, answer: "[Skipped]", assessment: undefined }
+            ? {
+                ...t,
+                answer: "[Skipped]",
+                assessment: undefined,
+                assessmentSource: undefined,
+              }
             : t,
         ),
       };
@@ -317,6 +346,39 @@ export function ProjectTutor() {
       if (run === epoch.current) tell(error);
     } finally {
       if (alive.current && run === epoch.current) setBusy(false);
+    }
+  }
+  async function exportCurrentStudy() {
+    const snapshot = current.current;
+    if (!snapshot) return;
+    const run = epoch.current;
+    try {
+      const durable = await getCurrentStudy(snapshot.id);
+      if (!durable || durable.version !== snapshot.version)
+        throw new Error(
+          "This learning session changed in another tab. Reload before exporting.",
+        );
+      if (
+        !alive.current ||
+        epoch.current !== run ||
+        current.current !== snapshot
+      )
+        throw new Error("This export became outdated.");
+      download(
+        `${durable.name.replace(/[^a-z0-9_-]/gi, "_")}-learning-record.json`,
+        JSON.stringify(durable, null, 2),
+        "application/json",
+      );
+    } catch (error) {
+      if (alive.current && epoch.current === run) tell(error);
+    }
+  }
+  function contextDescription(operation: Operation) {
+    try {
+      if (!study) return "Create a session first.";
+      return describeContext(payloadForStudy(study, operation));
+    } catch (error) {
+      return error instanceof Error ? error.message : "Context unavailable.";
     }
   }
   return (
@@ -522,6 +584,9 @@ export function ProjectTutor() {
                 placeholder="Make it simpler, give an analogy, twist the routing condition…"
               />
             </label>
+            {study.turns.length < study.config.count && (
+              <p>Next question: {contextDescription("question")}</p>
+            )}
             {latest && (
               <article>
                 <h2>
@@ -532,6 +597,10 @@ export function ProjectTutor() {
                   {latest.question.hypothetical
                     ? "Hypothetical variation of your code"
                     : "About your selected code"}
+                </p>
+                <p>
+                  Question mode:{" "}
+                  {latest.source === "ON_DEVICE" ? "device only" : "cloud"}
                 </p>
                 <h3>{latest.question.question}</h3>
                 <details open>
@@ -550,6 +619,9 @@ export function ProjectTutor() {
                     }}
                   />
                 </label>
+                {answer.trim() && (
+                  <p>Answer review: {contextDescription("assessment")}</p>
+                )}
                 <p>
                   Draft answers are saved when reviewed or skipped; copy an
                   unfinished draft before leaving.
@@ -573,6 +645,14 @@ export function ProjectTutor() {
                 {latest.assessment && answer === latest.answer && (
                   <aside className="notice">
                     <h3>AI assessment: {latest.assessment.assessment}</h3>
+                    <p>
+                      Assessment mode:{" "}
+                      {latest.assessmentSource === "ON_DEVICE"
+                        ? "device only"
+                        : latest.assessmentSource === "IN_CLOUD"
+                          ? "cloud"
+                          : "not recorded in this older session"}
+                    </p>
                     <p>{latest.assessment.feedback}</p>
                     <p>Suggested next focus: {latest.assessment.followUp}</p>
                   </aside>
@@ -623,10 +703,11 @@ export function ProjectTutor() {
               <section className="notice">
                 <h3>Exact cloud payload</h3>
                 <p>
-                  Every selected file and included answer below will be sent to
-                  Firebase AI Logic. The fixed tutoring instruction is in the
-                  application source.
+                  The source snippets and included history and answer below will
+                  be sent to Firebase AI Logic. The fixed tutoring instruction
+                  is in the application source.
                 </p>
+                <p>{describeContext(preview.payload)}</p>
                 <pre className="tutor-payload">{preview.payload}</pre>
                 {!grant ? (
                   <button
@@ -677,19 +758,17 @@ export function ProjectTutor() {
                     (t.answer === "[Skipped]" ? "skipped" : "awaiting answer")}
                 </summary>
                 <p>{t.question.question}</p>
+                <p>
+                  Question mode:{" "}
+                  {t.source === "ON_DEVICE" ? "device only" : "cloud"}.{" "}
+                  {t.assessment &&
+                    `Assessment mode: ${t.assessmentSource === "ON_DEVICE" ? "device only" : t.assessmentSource === "IN_CLOUD" ? "cloud" : "not recorded in this older session"}.`}
+                </p>
                 <p>Your answer: {t.answer || "Not submitted"}</p>
                 <p>{t.assessment?.feedback}</p>
               </details>
             ))}
-            <button
-              onClick={() =>
-                download(
-                  `${study.name.replace(/[^a-z0-9_-]/gi, "_")}-learning-record.json`,
-                  JSON.stringify(study, null, 2),
-                  "application/json",
-                )
-              }
-            >
+            <button onClick={() => void exportCurrentStudy()}>
               Download private learning record
             </button>
           </section>
@@ -700,6 +779,24 @@ export function ProjectTutor() {
       </div>
       <section className="panel">
         <h2>Saved project sessions</h2>
+        <TutorRecovery
+          disabled={busy}
+          onRestored={(restored) => {
+            invalidate();
+            current.current = undefined;
+            setStudy(undefined);
+            setStudies(restored);
+            setFiles([]);
+            setSelected([]);
+            setImportSummary("");
+            setAnswer("");
+            setOutline("");
+            setDirection("");
+            setMessage(
+              "Project tutor backup restored. Resume a saved session to continue.",
+            );
+          }}
+        />
         {studies.map((s) => (
           <div key={s.id}>
             <button disabled={busy} onClick={() => resume(s)}>
