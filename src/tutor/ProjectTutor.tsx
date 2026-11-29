@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  allowedPath,
   configSchema,
   makePayload,
   readAssessment,
@@ -17,6 +16,7 @@ import { approvePayload, type Grant } from "../ai/consent";
 import { coachingFailure } from "../ai/failure";
 import { download } from "../report";
 import "./tutor.css";
+import { ImportPicker } from "./ImportPicker";
 
 const defaults: TutorConfig = {
   goal: "Help me understand the entire selected project, then test my understanding with new scenarios.",
@@ -102,20 +102,20 @@ export function ProjectTutor() {
       "Resumed saved project snapshot. Import again to use changed source files.",
     );
   }
-  async function importFiles(list: FileList | null) {
-    if (!list) return;
+  function resetImport() {
+    invalidate();
+    setFiles([]);
+    setSelected([]);
+    setImportSummary("");
+  }
+  async function importFiles(candidates: File[], scanSummary: string) {
     invalidate();
     setBusy(true);
     setMessage("");
     const run = epoch.current;
     try {
-      const candidates = Array.from(list).filter((f) =>
-        allowedPath(f.webkitRelativePath || f.name),
-      );
       if (candidates.length > 100)
-        throw new Error(
-          "More than 100 supported files. Choose a smaller folder or individual files.",
-        );
+        throw new Error("Select at most 100 source files for this session.");
       if (
         candidates.some((f) => f.size > 160000) ||
         candidates.reduce((n, f) => n + f.size, 0) > 480000
@@ -134,7 +134,7 @@ export function ProjectTutor() {
       setFiles(valid);
       setSelected(valid.map((f) => f.path));
       setImportSummary(
-        `${valid.length} source files imported; ${list.length - valid.length} unsupported/private/generated files excluded. Review source for secrets before selecting cloud.`,
+        `${valid.length} source files read. ${scanSummary} Review source for embedded secrets before selecting cloud.`,
       );
       current.current = undefined;
       setStudy(undefined);
@@ -334,27 +334,11 @@ export function ProjectTutor() {
             text files. Up to 100 files, 40,000 characters each and 120,000
             total. Selection is a snapshot, not live filesystem access.
           </p>
-          <label>
-            Choose project folder
-            <input
-              type="file"
-              multiple
-              {...({
-                webkitdirectory: "",
-              } as InputHTMLAttributes<HTMLInputElement>)}
-              disabled={busy}
-              onChange={(e) => void importFiles(e.target.files)}
-            />
-          </label>
-          <label>
-            Choose source files
-            <input
-              type="file"
-              multiple
-              disabled={busy}
-              onChange={(e) => void importFiles(e.target.files)}
-            />
-          </label>
+          <ImportPicker
+            busy={busy}
+            onImport={importFiles}
+            onScan={resetImport}
+          />
           <p role="status">{importSummary}</p>
           {files.length > 0 && (
             <details open>

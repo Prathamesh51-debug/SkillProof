@@ -1,5 +1,138 @@
 import { test, expect } from "playwright/test";
 
+test("filters 13,299 project files before reading source contents", async ({
+  page,
+}) => {
+  await page.goto("/#/tutor");
+  await expect(page.getByLabel("Choose project folder")).toBeVisible();
+  await page.evaluate(() => {
+    const original = File.prototype.text;
+    const state = window as typeof window & { sourceReads: number };
+    state.sourceReads = 0;
+    File.prototype.text = function () {
+      if (this.name.startsWith("dep"))
+        throw new Error("Dependency contents must never be read");
+      state.sourceReads++;
+      return original.call(this);
+    };
+    const transfer = new DataTransfer();
+    for (let i = 0; i < 13299; i++) {
+      const dependency = i < 13200;
+      const f = new File(
+        [dependency ? "excluded dependency" : "print('source')"],
+        dependency ? `dep${i}.js` : `source${i}.py`,
+        { type: "text/plain" },
+      );
+      Object.defineProperty(f, "webkitRelativePath", {
+        value: dependency
+          ? `repo/node_modules/pkg${i}/index.js`
+          : `repo/src/source${i}.py`,
+      });
+      transfer.items.add(f);
+    }
+    const input = document.querySelector<HTMLInputElement>(
+      "input[webkitdirectory]",
+    )!;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(page.getByText(/99 source files read/)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as typeof window & { sourceReads: number }).sourceReads,
+    ),
+  ).toBe(99);
+});
+
+test("large source projects can be narrowed before any file is read", async ({
+  page,
+}) => {
+  await page.goto("/#/tutor");
+  await expect(page.getByLabel("Choose project folder")).toBeVisible();
+  await page.evaluate(() => {
+    const original = File.prototype.text;
+    const state = window as typeof window & { sourceReads: number };
+    state.sourceReads = 0;
+    File.prototype.text = function () {
+      state.sourceReads++;
+      return original.call(this);
+    };
+    const transfer = new DataTransfer();
+    for (let i = 0; i < 300; i++) {
+      const f = new File(["x".repeat(2000)], `module${i}.py`);
+      Object.defineProperty(f, "webkitRelativePath", {
+        value: `repo/src/module${i}.py`,
+      });
+      transfer.items.add(f);
+    }
+    const input = document.querySelector<HTMLInputElement>(
+      "input[webkitdirectory]",
+    )!;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(
+    page.getByRole("heading", {
+      name: "Choose the source to read",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as typeof window & { sourceReads: number }).sourceReads,
+    ),
+  ).toBe(0);
+  await page
+    .getByRole("button", { name: "Clear source selection", exact: true })
+    .click();
+  await page.getByLabel("Filter source paths").fill("module299.py");
+  await page
+    .getByRole("button", { name: "Select visible files", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Read selected source files", exact: true })
+    .click();
+  await expect(page.getByText(/1 source files read/)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as typeof window & { sourceReads: number }).sourceReads,
+    ),
+  ).toBe(1);
+  await page
+    .getByRole("button", { name: "Clear source selection", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Create learning session", exact: true }),
+  ).toBeDisabled();
+  await page.getByLabel("Choose source files").setInputFiles([
+    {
+      name: "large.py",
+      mimeType: "text/plain",
+      buffer: Buffer.from("x".repeat(50000)),
+    },
+    {
+      name: "small.py",
+      mimeType: "text/plain",
+      buffer: Buffer.from("print('small')"),
+    },
+  ]);
+  await expect(
+    page.getByRole("button", {
+      name: "Read selected source files",
+      exact: true,
+    }),
+  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Read selected source files", exact: true })
+    .click();
+  await expect(page.getByText(/1 source files read/)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as typeof window & { sourceReads: number }).sourceReads,
+    ),
+  ).toBe(2);
+});
+
 test("leaving during session creation does not commit a cancelled project", async ({
   page,
 }) => {

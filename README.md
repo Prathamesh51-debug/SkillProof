@@ -33,6 +33,8 @@ Question generation and answer review support Firebase device-only tutoring or e
 
 Import limits are 100 files, 40,000 source characters per file and 120,000 total. Device requests permit 16,000 characters of payload; cloud permits 180,000 including history. Nothing is silently truncated. Inspect source for embedded secrets before cloud approval. Folder reads are snapshots; reimport to use code changes. Tutor draft answers persist on assessment/skip, and the existing exercise backup does not cover tutor sessions.
 
+Large folder discovery scans metadata first. Dependency folders, Python environments/site-packages, caches, build output, hidden files, credential filenames, bundles and lockfiles are filtered before content reads and before the session file limit. Exclusion counts are displayed. If eligible source is still too large, use the paged source picker, path filter, extra excluded folder names and recommended source subset; explicitly read that selection. Recommendations are filename/size heuristics, not a complete project analysis. Actual character limits still apply after reading. The browser enumerates folder entries; the app does not upload or read excluded file contents.
+
 - Shopping cart: quantities, per-line discounts, coupon boundaries and shipping rules.
 - Room scheduler: half-open overlap, room-specific conflicts and opening hours.
 - Orders dashboard: paid-only revenue, grouping and filtered averages.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { exclusionReason } from "./import-policy";
 
 export const configSchema = z.strictObject({
   goal: z.string().trim().min(1).max(2000),
@@ -26,25 +27,7 @@ export function readOutline(text: string): string[] {
   return lines;
 }
 export function allowedPath(path: string): boolean {
-  if (
-    path.includes("\\") ||
-    path.startsWith("/") ||
-    path.split("/").some((p) => p === ".." || p === ".")
-  )
-    return false;
-  if (
-    /(^|\/)(\.[^/]+|node_modules|dist|build|coverage|vendor|__pycache__|venv|env|target)(\/|$)/i.test(
-      path,
-    )
-  )
-    return false;
-  if (
-    /(secret|credential|token|private[-_]?key|service[-_]?account)/i.test(path)
-  )
-    return false;
-  return /\.(py|ts|tsx|js|jsx|mjs|cjs|java|kt|go|rs|rb|php|c|cpp|h|hpp|cs|swift|scala|sql|sh|md|txt|json|toml|yaml|yml|html|css|vue|svelte|ipynb)$/i.test(
-    path,
-  );
+  return exclusionReason(path) === undefined;
 }
 export function validateFiles(input: unknown): SourceFile[] {
   const files = z.array(fileSchema).min(1).max(100).parse(input);
