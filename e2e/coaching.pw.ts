@@ -64,7 +64,7 @@ test("uses real Firebase adapter modes with controlled responses and exact cloud
   context,
 }) => {
   const payloads = await fixtures(context);
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page.getByRole("button", { name: "Start The shopping cart" }).click();
   await page.getByRole("button", { name: "Get a device hint" }).click();
   await expect(page.getByText(/Firebase reported ON_DEVICE/)).toBeVisible();
@@ -92,7 +92,7 @@ test("cancelling during IndexedDB preparation never starts the device model", as
   context,
 }) => {
   await fixtures(context);
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page.getByRole("button", { name: "Start The shopping cart" }).click();
   await page.evaluate(async () => {
     await new Promise<void>((resolve) => {
@@ -143,7 +143,7 @@ test("revoking approval discards pending cloud coaching", async ({
     release = resolve;
   });
   const payloads = await fixtures(context, hold);
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page.getByRole("button", { name: "Start The shopping cart" }).click();
   await page.getByRole("button", { name: "Review cloud payload" }).click();
   await page.getByRole("button", { name: "Approve this payload" }).click();
@@ -166,7 +166,7 @@ test("a cross-tab edit and revert cannot commit an old response", async ({
     release = resolve;
   });
   const payloads = await fixtures(context, hold);
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page.getByRole("button", { name: "Start The shopping cart" }).click();
   const original = await page.getByLabel("Your JavaScript").inputValue();
   await page.getByRole("button", { name: "Review cloud payload" }).click();

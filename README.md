@@ -1,6 +1,6 @@
 # SkillProof
 
-**Make the skill yours.** Learn from your own selected source code with private, project-grounded AI questions and explicitly approved cloud feedback. Includes a separate JavaScript practice workbench with executable checks.
+**Make the skill yours.** Learn from your selected source code with guided AI lessons and adaptive practice questions. Use private device-only tutoring or approve individual cloud requests. SkillProof also includes a JavaScript practice workbench with executable checks.
 
 Start with a small project, explain its original behavior, predict a result, repair an implementation and run authored checks. Optional Firebase coaching offers contextual hints. A different challenge disables in-app assistance, and a retention task opens 24 hours after a successful transfer attempt.
 
@@ -14,7 +14,7 @@ npm ci
 npm run dev
 ```
 
-Open **http://127.0.0.1:5195**. The three projects, authored hints, runner and local learning record work without Firebase configuration. This is a separate repository; Threadmark is unchanged.
+Open **http://127.0.0.1:5195**. The page opens **Learn my code**. Use **Practice projects** for the three authored projects, executable checks and local learning records. These tools work without Firebase configuration.
 
 For a local offline preview:
 
@@ -27,13 +27,15 @@ Open **http://127.0.0.1:5196** once online and wait for **offline ready**. Reloa
 
 ## What is included
 
-**Project tutor:** open `http://127.0.0.1:5195/#/tutor`, choose a project folder or source files, inspect and select the files, then configure your goal, question count, difficulty and styles. For example, import Python/LangGraph code and request “45 Python questions covering this project, including unfamiliar routing scenarios.” Create the session and generate questions one at a time. Answer, review the AI feedback, then guide or generate the next question. Saved project sessions resume from this page and have a separate private learning-record export.
+**Learn my code** opens on the home page. Select **Try demo project** to load a small, bundled Python support-ticket workflow, or choose a project folder or individual source files. The grouped **Included files** view lets you select files and preview their contents. Choose a learning goal and **Create learning session**. Loading a demo, previewing source and saving a session work locally without Firebase.
 
-Question generation and answer review support Firebase device-only tutoring or explicitly approved cloud requests. Every generated question must cite an exact quote from the selected source. Feedback is advisory; imported projects are never executed. The editable outline guides subsequent questions. Skipping and changing settings are available; changed settings create a fresh session while preserving earlier records. “Whole project” means all selected files within the displayed context limits, not unseen dependencies or omitted source.
+In **Learn**, start with **Project overview**, follow a feature under **Feature flow**, then inspect conditions and edge cases under **Code details**. Add an optional focus such as “explain verification priority in simpler terms.” Every generated lesson cites exact source quotes. Open a citation to see the original file with line numbers and highlighted evidence. **Source coverage** shows the excerpts used. Lessons point out context that remains unknown.
 
-Import limits are 100 files, 40,000 source characters per file and 120,000 total. Device requests permit 16,000 characters of payload; cloud permits 180,000 including history. Requests use bounded source excerpts, recent compact history and session-wide coverage counts. The context summary and payload manifest disclose omitted source/history and exact source ranges. Complete source and history remain local. Large mandatory answers/settings can still exceed the budget and require narrowing. Inspect source for embedded secrets before cloud approval. Folder reads are snapshots; reimport to use code changes. Tutor draft answers persist on assessment/skip. Use **Download tutor backup** and the matching restore controls on Project tutor; the exercise backup in Settings is separate.
+Open **Practice** for questions about the project and advisory AI feedback on your answers. Set the question target, difficulty and styles in the learning settings, and edit the outline in **Practice settings** before generating the first question. Answer the question you receive, review the feedback and guide the next question if needed. Changed learning settings create a fresh session and preserve earlier records. Saved sessions resume with their lessons, selected source and practice history.
 
-Large folder discovery scans metadata first. Dependency folders, Python environments/site-packages, caches, build output, hidden files, credential filenames, bundles and lockfiles are filtered before content reads and before the session file limit. Exclusion counts are displayed. If eligible source is still too large, use the paged source picker, path filter, extra excluded folder names and recommended source subset; explicitly read that selection. Recommendations are filename/size heuristics, not a complete project analysis. Actual character limits still apply after reading. The browser enumerates folder entries; the app does not upload or read excluded file contents.
+Lesson generation, questions and answer reviews support Firebase device-only tutoring or explicitly approved cloud requests. Import limits are 100 files, 40,000 source characters per file and 120,000 total. Device requests allow 16,000 characters of payload and cloud requests allow 180,000, including history. Requests include bounded source excerpts and recent context, with counts showing what was left out. Full source and history stay local. Inspect the selected code and exact payload for embedded secrets before approving cloud. Reimport to use source changes. **Download tutor backup** preserves tutor sessions separately from the authored-exercise backup in Settings.
+
+Folder discovery scans filenames and sizes first. It skips dependency folders, caches, build output, hidden files, common credential filenames and lockfiles. When eligible source exceeds the session limits, use the path filter, paged source picker and filename-based recommended subset before selecting **Read selected source files**. Additional folder exclusions are under **Advanced import options**. Actual character limits apply after reading.
 
 - Shopping cart: quantities, per-line discounts, coupon boundaries and shipping rules.
 - Room scheduler: half-open overlap, room-specific conflicts and opening hours.
@@ -60,6 +62,15 @@ Private hints use `ONLY_ON_DEVICE`; failures never silently send the draft to cl
 
 ## Manual acceptance test
 
+### Guided project tutor
+
+1. On **Learn my code**, select **Try demo project**, preview `support_workflow.py` and create a learning session.
+2. With Firebase configured, generate a **Project overview** on device. Open a citation and check the highlighted lines against the original source. Select **Feature flow** and **Code details** to try different teaching stages.
+3. In cloud mode, preview the exact current lesson payload. Approve and revoke it, then preview it again before approving and sending.
+4. Switch to **Practice**, generate a question and review an answer. Refresh and resume the session to check that the lesson, citation and reviewed answer are saved.
+
+### Authored exercises
+
 1. Start the shopping cart. Explain why the original function ignores quantity. Predict its actual result, **500**.
 2. Run the starter: some checks fail. Open a written hint or request configured AI coaching; assistance is recorded.
 3. Repair the implementation and run checks. You can reveal the practice reference solution if needed; that is also recorded as assistance.
@@ -84,7 +95,7 @@ Playwright uses installed Google Chrome. Browser execution and IndexedDB are rea
 
 ## Boundaries
 
-The project tutor reads user-selected source as text; it does not run imported projects, install their dependencies or guarantee complete project understanding. It supports at most 100 questions per session; exact repeated questions are rejected, while semantic paraphrases can still occur. Assessment labels are AI advice, and question/assessment inference modes are recorded separately. Backups are private data, bounded to 32 MB, and replace only their own tutor or authored-exercise store. Restore creates fresh tutor identities to reject stale writes from other tabs.
+The project tutor reads selected source as text. Lessons and assessments are advisory and cover the supplied excerpts. Learner dependencies and execution are outside the tutor workflow. It supports at most 100 questions per session; exact repeated questions are rejected, while semantic paraphrases can still occur. Assessment labels are AI advice, and question/assessment inference modes are recorded separately. Backups are private data, bounded to 32 MB, and replace only their own tutor or authored-exercise store. Restore creates fresh tutor identities to reject stale writes from other tabs.
 
 The authored JavaScript workbench executes only its controlled exercises. It stores the full current session and up to 200 attempts, refusing further history rather than discarding milestones silently.
 

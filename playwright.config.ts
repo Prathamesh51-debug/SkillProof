@@ -18,7 +18,12 @@ export default defineConfig({
     },
     {
       name: "coaching",
-      testMatch: ["coaching.pw.ts", "tutor.pw.ts", "tutor-consent.pw.ts"],
+      testMatch: [
+        "coaching.pw.ts",
+        "tutor.pw.ts",
+        "tutor-consent.pw.ts",
+        "source-import.pw.ts",
+      ],
       use: { baseURL: "http://127.0.0.1:5197" },
     },
     {
@@ -28,6 +33,7 @@ export default defineConfig({
         "coaching.pw.ts",
         "tutor.pw.ts",
         "tutor-consent.pw.ts",
+        "source-import.pw.ts",
       ],
     },
   ],

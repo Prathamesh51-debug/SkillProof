@@ -3,7 +3,7 @@ import { test, expect } from "playwright/test";
 test("completes practice and transfer, preserves history and gates retention", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page.getByRole("button", { name: "Start The shopping cart" }).click();
   await page
     .getByLabel("Your explanation")
@@ -58,7 +58,7 @@ test("completes practice and transfer, preserves history and gates retention", a
 });
 
 test("does not display old passing results after an edit", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page
     .getByRole("button", { name: "Start The orders dashboard" })
     .click();
@@ -87,7 +87,7 @@ test("does not display old passing results after an edit", async ({ page }) => {
 test("explains what still blocks the independent challenge", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page.getByRole("button", { name: "Start The shopping cart" }).click();
   await page
     .getByLabel("Your JavaScript")
@@ -128,7 +128,7 @@ test("explains what still blocks the independent challenge", async ({
 test("preserves edits across internal navigation and keeps the skip link on the project", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page.getByRole("button", { name: "Start The shopping cart" }).click();
   await page
     .getByLabel("Your JavaScript")
@@ -140,7 +140,9 @@ test("preserves edits across internal navigation and keeps the skip link on the 
     .getByRole("navigation", { name: "Main navigation" })
     .getByRole("link", { name: "Settings", exact: true })
     .click();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Practice projects", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Continue The shopping cart" })
     .click();

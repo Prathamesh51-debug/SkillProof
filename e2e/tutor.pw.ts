@@ -1,4 +1,171 @@
-import { test, expect } from "playwright/test";
+import { test, expect, type Page } from "playwright/test";
+
+async function openSection(page: Page, name: string) {
+  const summary = page.getByText(name, { exact: true });
+  if ((await summary.locator("..").getAttribute("open")) === null)
+    await summary.click();
+}
+
+test("learns from exact source lines before practice and resumes saved stages", async ({
+  page,
+  context,
+}) => {
+  const source =
+    "# 🚦 Routing example\ndef route(state):\n    return state['next']  # selected field\n";
+  const quote = "return state['next']";
+  await context.addInitScript((quote) => {
+    Object.defineProperty(window, "LanguageModel", {
+      configurable: true,
+      value: {
+        availability: async () => "available",
+        create: async () => ({
+          destroy() {},
+          prompt: async (input: unknown) => {
+            const prompt = JSON.stringify(input);
+            const counter = Number(sessionStorage.getItem("lesson-calls") ?? 0);
+            sessionStorage.setItem("lesson-calls", String(counter + 1));
+            if (prompt.includes('\\"operation\\":\\"question\\"')) {
+              sessionStorage.setItem("lesson-practice-prompt", prompt);
+              return JSON.stringify({
+                outline: ["Routing"],
+                topic: "Routing",
+                question: "What does route return?",
+                sourcePath: "graph.py",
+                quote,
+                hypothetical: false,
+              });
+            }
+            const title = prompt.includes("Make this simpler")
+              ? "A simpler return line explanation"
+              : prompt.includes("Explain the return line")
+                ? "Reading the return line"
+                : prompt.includes("Teaching stage: feature flow")
+                  ? "How a route is chosen"
+                  : "A short map of the project";
+            return JSON.stringify({
+              title,
+              explanation:
+                "The route function reads the next field from its input.",
+              evidence: [{ sourcePath: "graph.py", quote }],
+              unknowns: ["The caller is outside the supplied source."],
+            });
+          },
+        }),
+      },
+    });
+  }, quote);
+  await page.goto("/#/tutor");
+  await page.getByLabel("Choose source files").setInputFiles({
+    name: "graph.py",
+    mimeType: "text/plain",
+    buffer: Buffer.from(source),
+  });
+  await page.getByRole("button", { name: "Create learning session" }).click();
+  await expect(
+    page.getByRole("button", { name: "Learn", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("lesson-calls")),
+  ).toBeNull();
+  await page.getByRole("button", { name: "Generate lesson" }).click();
+  await expect(
+    page.getByRole("heading", { name: "A short map of the project" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Guided lesson", exact: true })
+      .getByText("Lesson mode: device only", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Guided lesson", exact: true })
+      .getByText("The caller is outside the supplied source.", { exact: true }),
+  ).toBeVisible();
+  const citation = page
+    .getByRole("region", { name: "Guided lesson", exact: true })
+    .getByRole("button", { name: /Open graph\.py, line 3/ });
+  await citation.focus();
+  await citation.press("Enter");
+  const viewer = page.getByRole("region", { name: "Original source" });
+  await expect(viewer).toBeFocused();
+  await expect(viewer.getByText("# 🚦 Routing example")).toBeVisible();
+  await expect(viewer.locator("mark")).toHaveText(quote);
+  await expect(
+    viewer.getByText("# selected field", { exact: false }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/guided-lesson-desktop.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "test-results/guided-lesson-mobile.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole("button", { name: "Close source" }).click();
+  await expect(citation).toBeFocused();
+
+  await page.getByRole("button", { name: "Feature flow", exact: true }).click();
+  await page.getByRole("button", { name: "Generate lesson" }).click();
+  await expect(
+    page.getByRole("heading", { name: "How a route is chosen" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Code details", exact: true }).click();
+  await page
+    .getByLabel("What should this lesson focus on?")
+    .fill("Explain the return line");
+  await page.getByRole("button", { name: "Generate lesson" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Reading the return line" }),
+  ).toBeVisible();
+  await page
+    .getByLabel("What should this lesson focus on?")
+    .fill("Make this simpler");
+  await page
+    .getByRole("button", { name: "Regenerate lesson", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "A simpler return line explanation" }),
+  ).toBeVisible();
+  await openSection(page, "Session recap");
+  await page
+    .getByText("Code details · Reading the return line", { exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Reading the return line" }),
+  ).toBeVisible();
+  await page.getByText("Session recap", { exact: true }).click();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await page.getByRole("button", { name: "Generate first question" }).click();
+  await expect(
+    page.getByRole("heading", { name: "What does route return?" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("lesson-practice-prompt")),
+  ).toContain("Code details — A simpler return line explanation");
+
+  await page.reload();
+  await page.getByRole("button", { name: /Resume My project/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "A simpler return line explanation" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Project overview", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "A short map of the project" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "What does route return?" }),
+  ).toBeVisible();
+});
 
 test("restoring a tutor backup resets the mounted session and refreshes saved sessions", async ({
   page,
@@ -13,6 +180,10 @@ test("restoring a tutor backup resets the mounted session and refreshes saved se
   await page
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();
+  await expect(
+    page.getByRole("heading", { name: "Backed up project · current session" }),
+  ).toBeVisible();
+  await openSection(page, "Saved project sessions");
   const exported = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download tutor backup", exact: true })
@@ -20,6 +191,7 @@ test("restoring a tutor backup resets the mounted session and refreshes saved se
   const stream = await (await exported).createReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  await openSection(page, "Learning settings");
   await page.getByLabel("Project name").fill("Temporary session");
   await page
     .getByRole("button", {
@@ -28,12 +200,14 @@ test("restoring a tutor backup resets the mounted session and refreshes saved se
     })
     .click();
   await page.getByLabel("AI mode").selectOption("cloud");
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: "Generate first question", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Approve this payload", exact: true })
     .click();
+  await openSection(page, "Saved project sessions");
   await page
     .getByLabel("Choose a project tutor JSON backup (maximum 32 MB)")
     .setInputFiles({
@@ -233,7 +407,9 @@ test("leaving during session creation does not commit a cancelled project", asyn
   await page
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Practice projects", exact: true })
+    .click();
   const saved = await page.evaluate(async () => {
     (window as typeof window & { releaseTutor?: boolean }).releaseTutor = true;
     return new Promise<number>((resolve) => {
@@ -302,10 +478,13 @@ test("imports a real project snapshot and adapts a saved tutoring session", asyn
     .fill(
       "Ask about the whole LangGraph project and twist the routing examples",
     );
+  await openSection(page, "Question preferences");
   await page.getByLabel("Number of questions").fill("45");
   await page
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await openSection(page, "Practice settings");
   await page
     .getByLabel("Learning outline (editable)")
     .fill("My chosen routing focus");
@@ -361,6 +540,7 @@ test("imports a real project snapshot and adapts a saved tutoring session", asyn
   await expect(
     page.getByText("Question 1 of 45", { exact: true }),
   ).toBeVisible();
+  await openSection(page, "Practice settings");
   await page
     .getByLabel("Guide the next question")
     .fill("Twist the missing-key scenario");

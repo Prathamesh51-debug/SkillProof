@@ -5,7 +5,7 @@
   background: #f6f8fc;
   font-synthesis: none;
   line-height: 1.55;
-  font-size: 15px;
+  font-size: 17px;
   --blue: #214fcb;
   --ink: #182844;
   --muted: #53637b;
@@ -36,7 +36,7 @@ button,
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  min-height: 42px;
+  min-height: 46px;
   gap: 8px;
 }
 button:hover,
@@ -96,7 +96,7 @@ code {
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: 15px;
 }
 input,
 textarea {
@@ -208,7 +208,7 @@ legend {
 }
 .connection {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -233,7 +233,7 @@ legend {
   gap: 50px;
 }
 .intro-kicker {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--blue);
   font-weight: 600;
   margin-bottom: 20px;
@@ -253,7 +253,7 @@ legend {
   margin-bottom: 17px;
 }
 .subtle {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 .learning-map {
@@ -293,7 +293,7 @@ legend {
   color: #214fcb;
   border-radius: 50%;
   text-align: center;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 24px;
   font-weight: bold;
 }
@@ -303,7 +303,7 @@ legend {
 }
 .learning-map span {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
   margin-top: 3px;
 }
@@ -324,7 +324,7 @@ legend {
 }
 .section-heading span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 .project-grid {
   display: grid;
@@ -359,7 +359,7 @@ legend {
   right: 18px;
   bottom: 14px;
   font-family: Consolas, monospace;
-  font-size: 14px;
+  font-size: 16px;
   color: #3b5280;
 }
 .cart-shape {
@@ -410,7 +410,7 @@ legend {
 .tile-category {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   gap: 10px;
 }
@@ -423,7 +423,7 @@ legend {
   margin: 4px 0 13px;
 }
 .tile-body > p:not(.tile-category) {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--muted);
   line-height: 1.7;
   flex: 1;
@@ -437,14 +437,14 @@ legend {
   justify-content: space-between;
 }
 .pill {
-  font-size: 11px;
+  font-size: 13px;
   background: #f1f4f9;
   color: #52647f;
   border-radius: 4px;
   padding: 4px 7px;
 }
 .tile-bottom button {
-  font-size: 13px;
+  font-size: 15px;
   padding: 9px 14px;
 }
 .promise {
@@ -467,7 +467,7 @@ legend {
   margin-bottom: 10px;
 }
 .promise a {
-  font-size: 13px;
+  font-size: 15px;
 }
 .page {
   max-width: 1240px;
@@ -546,11 +546,11 @@ legend {
   margin: 0;
 }
 .progress-facts dt {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .progress-facts dd {
-  font-size: 14px;
+  font-size: 16px;
   margin: 8px 0;
   font-weight: 600;
 }
@@ -563,7 +563,7 @@ legend {
   justify-content: space-between;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 15px;
 }
 .loading {
   padding: 50px;
@@ -574,7 +574,7 @@ footer {
   justify-content: space-between;
   gap: 15px;
   border-top: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   background: white;
 }
@@ -596,7 +596,7 @@ footer p {
   text-decoration: underline;
   padding: 8px 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 @media (max-width: 1000px) {
   .header {
@@ -650,8 +650,9 @@ footer p {
   }
   .header nav {
     margin-left: auto;
-    gap: 18px;
-    font-size: 13px;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    font-size: 15px;
   }
   .header nav a {
     padding: 8px 0;

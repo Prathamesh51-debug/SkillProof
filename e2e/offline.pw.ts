@@ -9,7 +9,7 @@ test("reloads offline, runs real code and restores a backup", async ({
     failures.push(`${request.url()}: ${request.failure()?.errorText}`),
   );
   page.on("pageerror", (error) => failures.push(error.message));
-  await page.goto("/");
+  await page.goto("/#/projects");
   await expect(
     page.getByText("Saved here · offline ready", { exact: true }),
   ).toBeVisible();
@@ -65,7 +65,9 @@ test("reloads offline, runs real code and restores a backup", async ({
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Practice projects", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Continue The room scheduler" })
     .click();
@@ -76,7 +78,7 @@ test("finishes a delayed retest using an explicitly simulated test clock", async
   page,
 }) => {
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/#/projects");
   await page.getByRole("button", { name: "Start The shopping cart" }).click();
   await page
     .getByLabel("Your explanation")

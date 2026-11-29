@@ -8,9 +8,9 @@ import { Configuration } from "./ai/Configuration";
 import { ProjectTutor } from "./tutor/ProjectTutor";
 
 function useRoute() {
-  const [route, setRoute] = useState(location.hash.slice(2) || "projects");
+  const [route, setRoute] = useState(location.hash.slice(2) || "tutor");
   useEffect(() => {
-    const fn = () => setRoute(location.hash.slice(2) || "projects");
+    const fn = () => setRoute(location.hash.slice(2) || "tutor");
     window.addEventListener("hashchange", fn);
     return () => window.removeEventListener("hashchange", fn);
   }, []);
@@ -108,7 +108,7 @@ export function App() {
         Skip to main content
       </a>
       <header className="header">
-        <a className="brand" href="#/projects" aria-label="SkillProof home">
+        <a className="brand" href="#/tutor" aria-label="SkillProof home">
           <span className="brand-icon" aria-hidden="true">
             ⌁
           </span>
@@ -119,13 +119,13 @@ export function App() {
             href="#/tutor"
             aria-current={route === "tutor" ? "page" : undefined}
           >
-            Project tutor
+            Learn my code
           </a>
           <a
             href="#/projects"
             aria-current={route === "projects" ? "page" : undefined}
           >
-            Projects
+            Practice projects
           </a>
           <a
             href="#/progress"
