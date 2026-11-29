@@ -92,23 +92,23 @@ describe("project tutor boundaries", () => {
       ),
     ).toThrow();
   });
-  it("never silently truncates a request for device context", () => {
+  it("explicitly reports source excerpts within the device context limit", () => {
     const config = configSchema.parse({
       goal: "Entire project",
       count: 45,
       difficulty: "adaptive",
       styles: "mixed",
     });
-    expect(() =>
-      makePayload(
-        [{ path: "large.py", text: "x".repeat(20000) }],
-        config,
-        [],
-        "question",
-        "",
-        "device",
-      ),
-    ).toThrow(/device/i);
+    const payload = makePayload(
+      [{ path: "large.py", text: "x".repeat(20000) }],
+      config,
+      [],
+      "question",
+      "",
+      "device",
+    );
+    expect(payload.length).toBeLessThanOrEqual(16000);
+    expect(JSON.parse(payload).contextManifest.sources[0].chars).toBe(20000);
     expect(makePayload(files, config, [], "question", "", "cloud")).toContain(
       "demo/graph.py",
     );

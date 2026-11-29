@@ -214,10 +214,11 @@ test("imports a real project snapshot and adapts a saved tutoring session", asyn
                         ? "What does route return from state?"
                         : "What if the next key is missing?",
                     sourcePath: "graph.py",
-                    quote: "return state['next']",
+                    quote: "def route(state):\n    return state['next']",
                     hypothetical: requests > 1,
                   };
-            return JSON.stringify({ json: JSON.stringify(result) });
+            // Reproduce the device model's literal-newline JSON string bug.
+            return JSON.stringify(result).replaceAll("\\n", "\n");
           },
         }),
       },

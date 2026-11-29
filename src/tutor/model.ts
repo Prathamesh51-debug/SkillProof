@@ -1,5 +1,8 @@
 import { z } from "zod";
+import { parseModelJson } from "../ai/model-json";
 import { exclusionReason } from "./import-policy";
+import { buildContext } from "./context";
+export { describeContext, contextReport } from "./context";
 
 export const configSchema = z.strictObject({
   goal: z.string().trim().min(1).max(2000),
@@ -61,21 +64,80 @@ export const turnSchema = z.strictObject({
   answer: z.string().max(5000),
   assessment: assessmentSchema.optional(),
   source: z.enum(["ON_DEVICE", "IN_CLOUD"]),
+  assessmentSource: z.enum(["ON_DEVICE", "IN_CLOUD"]).optional(),
+  sourceStartUtf16: z.number().int().nonnegative().optional(),
 });
 export type Turn = z.infer<typeof turnSchema>;
-export function readQuestion(raw: string, files: SourceFile[]): Question {
+export function locateQuestionSource(
+  question: Question,
+  payload: string,
+): number {
+  const excerpts = z
+    .array(
+      z
+        .object({
+          path: z.string(),
+          text: z.string(),
+          startUtf16: z.number().int().nonnegative(),
+          endUtf16: z.number().int().nonnegative(),
+        })
+        .refine((file) => file.endUtf16 - file.startUtf16 === file.text.length),
+    )
+    .parse(JSON.parse(payload).files);
+  const excerpt = excerpts.find(
+    (file) =>
+      file.path === question.sourcePath && file.text.includes(question.quote),
+  );
+  if (!excerpt)
+    throw new Error(
+      "AI source quote is not in the supplied request excerpts. Regenerate the question.",
+    );
+  const local = excerpt.text.indexOf(question.quote);
+  if (excerpt.text.indexOf(question.quote, local + 1) >= 0)
+    throw new Error(
+      "The source quote is ambiguous within the request excerpt because it has multiple occurrences. Regenerate the question with a longer unique quote or narrow the selected source.",
+    );
+  const end = local + question.quote.length;
+  if (
+    (local > 0 &&
+      /[\uD800-\uDBFF]/u.test(excerpt.text[local - 1]!) &&
+      /[\uDC00-\uDFFF]/u.test(excerpt.text[local]!)) ||
+    (end < excerpt.text.length &&
+      /[\uD800-\uDBFF]/u.test(excerpt.text[end - 1]!) &&
+      /[\uDC00-\uDFFF]/u.test(excerpt.text[end]!))
+  )
+    throw new Error(
+      "The source quote splits a UTF-16 character. Regenerate the question.",
+    );
+  return excerpt.startUtf16 + local;
+}
+export function readQuestion(
+  raw: string,
+  files: SourceFile[],
+  previousTurns: Turn[] = [],
+): Question {
   if (raw.length > 16000) throw new Error("Question response is too large.");
-  const q = questionSchema.parse(JSON.parse(raw));
+  const q = questionSchema.parse(parseModelJson(raw));
   const file = files.find((f) => f.path === q.sourcePath);
   if (!file?.text.includes(q.quote))
     throw new Error(
       "AI cited a source quote that is not in the selected files. Retry.",
     );
+  const normalized = (text: string) =>
+    text.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim();
+  if (
+    previousTurns.some(
+      (turn) => normalized(turn.question.question) === normalized(q.question),
+    )
+  )
+    throw new Error(
+      "AI repeated a previous question. Retry for a new question.",
+    );
   return q;
 }
 export function readAssessment(raw: string): Assessment {
   if (raw.length > 10000) throw new Error("Feedback response is too large.");
-  return assessmentSchema.parse(JSON.parse(raw));
+  return assessmentSchema.parse(parseModelJson(raw));
 }
 export function makePayload(
   files: SourceFile[],
@@ -87,19 +149,19 @@ export function makePayload(
   direction = "",
 ): string {
   validateFiles(files);
-  configSchema.parse(config);
-  const payload = JSON.stringify(
-    { operation, config, files, history: turns, answer, direction },
-    null,
-    2,
+  const checkedConfig = configSchema.parse(config);
+  const checkedTurns = z.array(turnSchema).max(100).parse(turns);
+  z.string().max(5000).parse(answer);
+  z.string().max(10000).parse(direction);
+  return buildContext(
+    files,
+    checkedConfig,
+    checkedTurns,
+    operation,
+    answer,
+    mode,
+    direction,
   );
-  if (payload.length > (mode === "device" ? 16000 : 180000))
-    throw new Error(
-      mode === "device"
-        ? "This request exceeds the 16,000-character device context limit. Select fewer files or explicitly choose cloud."
-        : "Session context exceeds 180,000 characters. Start a new focused session; nothing was silently omitted.",
-    );
-  return payload;
 }
 export const studySchema = z.strictObject({
   id: z.string().uuid(),
