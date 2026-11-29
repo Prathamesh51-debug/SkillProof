@@ -156,6 +156,10 @@ export function Workspace({
   }
   const runResult = !dirty ? currentRun(session) : undefined;
   const passed = !dirty && isPassing(session);
+  const practiceReady =
+    session.stage !== "practice" ||
+    (explanation.trim().length >= 30 &&
+      prediction === project.prediction.answer);
   const stageIndex =
     session.stage === "practice" ? 1 : session.stage === "transfer" ? 2 : 3;
   return (
@@ -436,12 +440,27 @@ export function Workspace({
                 <div className="next-step">
                   <p>
                     {session.stage === "practice"
-                      ? "Before moving on, save your explanation and check your prediction."
+                      ? practiceReady
+                        ? "Your explanation, prediction and code checks are ready."
+                        : "Complete the remaining reflection steps to unlock the independent challenge."
                       : "You passed every authored case for this challenge."}
                   </p>
+                  {session.stage === "practice" && !practiceReady && (
+                    <ul>
+                      {explanation.trim().length < 30 && (
+                        <li>
+                          Write at least 30 characters explaining the original
+                          code.
+                        </li>
+                      )}
+                      {prediction !== project.prediction.answer && (
+                        <li>Select the original code’s correct output.</li>
+                      )}
+                    </ul>
+                  )}
                   <button
                     className="primary"
-                    disabled={busy}
+                    disabled={busy || !practiceReady}
                     onClick={() =>
                       void action(async () => {
                         const s = await flush();

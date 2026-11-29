@@ -84,6 +84,47 @@ test("does not display old passing results after an edit", async ({ page }) => {
   );
 });
 
+test("explains what still blocks the independent challenge", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start The shopping cart" }).click();
+  await page
+    .getByLabel("Your JavaScript")
+    .fill(
+      "function solve(i) { return i.items.reduce((s,x) => s + Math.round(x.priceCents * x.qty * (x.eligible ? 1-i.discountPercent/100 : 1)), 0); }",
+    );
+  await page.getByRole("button", { name: "Run checks", exact: true }).click();
+  await expect(
+    page.getByText("6 of 6 checks passed", { exact: true }),
+  ).toBeVisible();
+
+  const start = page.getByRole("button", {
+    name: "Start independent challenge",
+  });
+  await expect(start).toBeDisabled();
+  await expect(
+    page.getByText(
+      "Write at least 30 characters explaining the original code.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Select the original code’s correct output."),
+  ).toBeVisible();
+
+  await page
+    .getByLabel("Your explanation")
+    .fill(
+      "The original reducer adds each unit price once and ignores the item quantity.",
+    );
+  await page.getByRole("radio", { name: "500", exact: true }).check();
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(
+    page.getByText("A different coupon rule", { exact: true }),
+  ).toBeVisible();
+});
+
 test("preserves edits across internal navigation and keeps the skip link on the project", async ({
   page,
 }) => {
