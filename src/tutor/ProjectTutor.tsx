@@ -25,15 +25,24 @@ import { coachingFailure } from "../ai/failure";
 import { download } from "../report";
 import "./tutor.css";
 import { ImportPicker } from "./ImportPicker";
+import {
+  lessonDirection,
+  LessonWorkspace,
+  LessonReader,
+  teachingStageLabel,
+} from "./LessonWorkspace";
+import { MAX_SAVED_LESSONS, readLesson, type TeachingStage } from "./lessons";
+import { SourceSelection } from "./SourceSelection";
 import { TutorRecovery } from "./TutorRecovery";
 
 const defaults: TutorConfig = {
-  goal: "Help me understand the entire selected project, then test my understanding with new scenarios.",
+  goal: "Help me understand what this code does, then let me practise with new examples.",
   count: 15,
   difficulty: "adaptive",
   styles: "Explain the code, predict behavior, debug, and hypothetical twists",
 };
-type Operation = "question" | "assessment";
+type Operation = "question" | "assessment" | "lesson";
+type TutorView = "learn" | "practice";
 export function ProjectTutor() {
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -44,6 +53,9 @@ export function ProjectTutor() {
   const [answer, setAnswer] = useState("");
   const [direction, setDirection] = useState("");
   const [outline, setOutline] = useState("");
+  const [view, setView] = useState<TutorView>("learn");
+  const [stage, setStage] = useState<TeachingStage>("overview");
+  const [lessonFocus, setLessonFocus] = useState("");
   const [mode, setMode] = useState<"device" | "cloud">("device");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -52,12 +64,19 @@ export function ProjectTutor() {
     operation: Operation;
   }>();
   const [grant, setGrant] = useState<Grant>();
-  const [receipt, setReceipt] = useState("");
+  const [receipt, setReceipt] = useState<{
+    operation: Operation;
+    label: string;
+  }>();
   const [importSummary, setImportSummary] = useState("");
   const controller = useRef<AbortController | undefined>(undefined);
   const epoch = useRef(0);
   const alive = useRef(true);
   const current = useRef<Study | undefined>(undefined);
+  const sessionHeading = useRef<HTMLHeadingElement>(null);
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
+  const primaryPanel = useRef<HTMLElement>(null);
   useEffect(() => {
     alive.current = true;
     void listStudies()
@@ -70,6 +89,23 @@ export function ProjectTutor() {
       controller.current?.abort();
     };
   }, []);
+  useEffect(() => {
+    if (study?.id) sessionHeading.current?.focus();
+  }, [study?.id]);
+  useEffect(() => {
+    if (preview) previewHeading.current?.focus();
+  }, [preview]);
+  useEffect(() => {
+    if (grant) sendButton.current?.focus();
+  }, [grant]);
+  useEffect(() => {
+    if (receipt)
+      primaryPanel.current
+        ?.querySelector<HTMLElement>(
+          `[data-tutor-result="${receipt.operation}"]`,
+        )
+        ?.focus();
+  }, [receipt]);
   function invalidate() {
     epoch.current++;
     controller.current?.abort();
@@ -77,7 +113,8 @@ export function ProjectTutor() {
     grant?.revoke();
     setGrant(undefined);
     setPreview(undefined);
-    setReceipt("");
+    setReceipt(undefined);
+    setMessage("");
   }
   function tell(error: unknown) {
     if (alive.current)
@@ -97,7 +134,10 @@ export function ProjectTutor() {
     if (!alive.current) return;
     current.current = next;
     setStudy(next);
-    setStudies(await listStudies());
+    setStudies((previous) => [
+      next,
+      ...previous.filter((item) => item.id !== next.id),
+    ]);
   }
   function resume(s: Study) {
     invalidate();
@@ -107,6 +147,10 @@ export function ProjectTutor() {
     setName(s.name);
     setOutline(s.outline.join("\n"));
     setAnswer(s.turns.at(-1)?.answer ?? "");
+    setDirection("");
+    setStage(s.lessons?.at(-1)?.stage ?? "overview");
+    setLessonFocus("");
+    setView(s.turns.length && !s.lessons?.length ? "practice" : "learn");
     setMessage(
       "Resumed saved project snapshot. Import again to use changed source files.",
     );
@@ -120,7 +164,6 @@ export function ProjectTutor() {
   async function importFiles(candidates: File[], scanSummary: string) {
     invalidate();
     setBusy(true);
-    setMessage("");
     const run = epoch.current;
     try {
       if (candidates.length > 100)
@@ -158,7 +201,6 @@ export function ProjectTutor() {
   async function create() {
     invalidate();
     setBusy(true);
-    setMessage("");
     const run = epoch.current;
     const check = () => {
       if (!alive.current || epoch.current !== run)
@@ -182,9 +224,11 @@ export function ProjectTutor() {
       check();
       setAnswer("");
       setOutline("");
-      setMessage(
-        "Learning session saved. Generate a project-grounded first question.",
-      );
+      setDirection("");
+      setStage("overview");
+      setLessonFocus("");
+      setView("learn");
+      setMessage("Learning session saved. Start with the project overview.");
     } catch (error) {
       if (run === epoch.current) tell(error);
     } finally {
@@ -197,12 +241,43 @@ export function ProjectTutor() {
     study.turns.length >= study.config.count &&
     !!latest &&
     (!!latest.assessment || latest.answer === "[Skipped]");
+  const canGenerate =
+    !busy && firebaseConfigured && (mode !== "cloud" || cloudConfigured);
+  const lessonLimitReached = (study?.lessons?.length ?? 0) >= MAX_SAVED_LESSONS;
+  function switchView(next: TutorView) {
+    if (next === view) return;
+    invalidate();
+    if (busy) setMessage("Pending request cancelled.");
+    setView(next);
+  }
+  function switchStage(next: TeachingStage) {
+    if (next === stage) return;
+    invalidate();
+    if (busy) setMessage("Pending request cancelled.");
+    setLessonFocus("");
+    setStage(next);
+  }
   function payloadFor(operation: Operation) {
     const s = current.current;
     if (!s) throw new Error("Create a session first.");
     return payloadForStudy(s, operation);
   }
   function payloadForStudy(s: Study, operation: Operation) {
+    if (operation === "lesson") {
+      if ((s.lessons?.length ?? 0) >= MAX_SAVED_LESSONS)
+        throw new Error(
+          "Lesson limit reached. Start another session to continue.",
+        );
+      return makePayload(
+        s.files,
+        s.config,
+        [],
+        operation,
+        "",
+        mode,
+        lessonDirection(stage, lessonFocus),
+      );
+    }
     readOutline(outline);
     if (operation === "question" && s.turns.length >= s.config.count)
       throw new Error(
@@ -210,6 +285,11 @@ export function ProjectTutor() {
       );
     if (operation === "assessment" && (!latest || !answer.trim()))
       throw new Error("Write your answer before requesting feedback.");
+    const recentLesson =
+      operation === "question" ? s.lessons?.at(-1) : undefined;
+    const studyFocus = recentLesson
+      ? `\nRecent lesson to reinforce when it fits the learner’s request: ${teachingStageLabel(recentLesson.stage)} — ${recentLesson.lesson.title}`
+      : "";
     return makePayload(
       s.files,
       s.config,
@@ -217,7 +297,7 @@ export function ProjectTutor() {
       operation,
       answer,
       mode,
-      `Edited learning outline:\n${outline}\nNext question request:\n${direction}`,
+      `Edited learning outline:\n${outline}${studyFocus}\nLearner’s next question request takes priority:\n${direction}`,
     );
   }
   async function request(operation: Operation, approved?: Grant) {
@@ -229,9 +309,7 @@ export function ProjectTutor() {
       if (mode === "cloud" && !approved) {
         invalidate();
         setPreview({ payload, operation });
-        setMessage(
-          "Review the exact files, history and answer below before approving this request.",
-        );
+        setMessage("Review the exact cloud request before approving it.");
         return;
       }
       if (mode === "cloud" && approved?.payload !== payload)
@@ -282,24 +360,42 @@ export function ProjectTutor() {
             sourceStartUtf16: locateQuestionSource(question, payload),
           },
         ];
-      } else {
+      } else if (operation === "assessment") {
         const assessment = readAssessment(result.raw);
         next.turns = s.turns.map((t, i) =>
           i === s.turns.length - 1
             ? { ...t, answer, assessment, assessmentSource: result.source }
             : t,
         );
+      } else {
+        const lesson = readLesson(result.raw, s.files, payload);
+        next.lessons = [
+          ...(s.lessons ?? []),
+          {
+            stage,
+            lesson,
+            source: result.source,
+            contextSummary: describeContext(payload),
+          },
+        ];
       }
       check();
       await persist(next, s.version, check);
       if (!alive.current || epoch.current !== run) return;
-      if (operation === "question") setAnswer("");
-      setOutline(next.outline.join("\n"));
-      setReceipt(`${result.source} · ${result.elapsedMs} ms`);
+      if (operation === "question") {
+        setAnswer("");
+        setOutline(next.outline.join("\n"));
+      }
+      setReceipt({
+        operation,
+        label: `${result.source} · ${result.elapsedMs} ms`,
+      });
       setMessage(
         operation === "question"
           ? "Question checked against your selected source and saved."
-          : "AI feedback saved. This is advisory; no code was executed.",
+          : operation === "lesson"
+            ? "Lesson citations checked and lesson saved."
+            : "Advisory AI feedback saved.",
       );
       approved?.revoke();
       setGrant(undefined);
@@ -309,6 +405,7 @@ export function ProjectTutor() {
       if (!alive.current || epoch.current !== requestEpoch) return;
       tell(error);
       if (alive.current) {
+        primaryPanel.current?.focus({ preventScroll: true });
         setBusy(false);
         grant?.revoke();
         setGrant(undefined);
@@ -341,7 +438,7 @@ export function ProjectTutor() {
         ),
       };
       await persist(next, study.version, check);
-      setAnswer("[Skipped]");
+      if (alive.current && run === epoch.current) setAnswer("[Skipped]");
     } catch (error) {
       if (run === epoch.current) tell(error);
     } finally {
@@ -381,91 +478,34 @@ export function ProjectTutor() {
       return error instanceof Error ? error.message : "Context unavailable.";
     }
   }
-  return (
-    <section className="page project-tutor">
-      <h1>Learn from your project</h1>
-      <p>
-        Choose your code, your topics and your pace. Questions adapt to your
-        answers. Imported code is read as text and never executed.
-      </p>
-      {!study && (
-        <section className="panel">
-          <h2>1. Select source files</h2>
-          <p>
-            Python, TypeScript, JavaScript, Java, Go, Rust and other supported
-            text files. Up to 100 files, 40,000 characters each and 120,000
-            total. Selection is a snapshot, not live filesystem access.
-          </p>
-          <ImportPicker
-            busy={busy}
-            onImport={importFiles}
-            onScan={resetImport}
-          />
-          <p role="status">{importSummary}</p>
-          {files.length > 0 && (
-            <details open>
-              <summary>Included files — {selected.length} selected</summary>
-              {files.map((f) => (
-                <div key={f.path}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(f.path)}
-                      disabled={busy}
-                      onChange={(e) => {
-                        invalidate();
-                        setSelected((old) =>
-                          e.target.checked
-                            ? [...old, f.path]
-                            : old.filter((p) => p !== f.path),
-                        );
-                      }}
-                    />
-                    {f.path} ({f.text.length} characters)
-                  </label>
-                  <details>
-                    <summary>Inspect source</summary>
-                    <pre>{f.text}</pre>
-                  </details>
-                </div>
-              ))}
-            </details>
-          )}
-        </section>
-      )}
-      <section className="panel">
-        <h2>
-          {study ? "Learning settings" : "2. Choose what you want to learn"}
-        </h2>
-        <label>
-          Project name
-          <input
-            value={name}
-            maxLength={150}
-            disabled={busy}
-            onChange={(e) => {
-              invalidate();
-              setName(e.target.value);
-            }}
-          />
-        </label>
-        <label>
-          Learning goal
-          <textarea
-            value={config.goal}
-            maxLength={2000}
-            disabled={busy}
-            onChange={(e) => {
-              invalidate();
-              setConfig({ ...config, goal: e.target.value });
-            }}
-          />
-        </label>
-        <p>
-          Examples: “45 Python questions using this project”, “Explain my whole
-          LangGraph workflow”, or “Focus on routing and ask unfamiliar
-          scenarios”.
-        </p>
+  const sessionSettings = (
+    <>
+      <label>
+        Project name
+        <input
+          value={name}
+          maxLength={150}
+          disabled={busy}
+          onChange={(e) => {
+            invalidate();
+            setName(e.target.value);
+          }}
+        />
+      </label>
+      <label>
+        Learning goal
+        <textarea
+          value={config.goal}
+          maxLength={2000}
+          disabled={busy}
+          onChange={(e) => {
+            invalidate();
+            setConfig({ ...config, goal: e.target.value });
+          }}
+        />
+      </label>
+      <details>
+        <summary>Question preferences</summary>
         <label>
           Number of questions
           <input
@@ -493,9 +533,11 @@ export function ProjectTutor() {
               });
             }}
           >
-            {["adaptive", "beginner", "intermediate", "advanced"].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
+            {["adaptive", "beginner", "intermediate", "advanced"].map(
+              (value) => (
+                <option key={value}>{value}</option>
+              ),
+            )}
           </select>
         </label>
         <label>
@@ -510,316 +552,481 @@ export function ProjectTutor() {
             }}
           />
         </label>
-        <button
-          className="primary"
-          disabled={busy || (!study && !selected.length)}
-          onClick={() => void create()}
-        >
-          {study
-            ? "Start another session with these settings"
-            : "Create learning session"}
-        </button>
-        {study && (
-          <p>
-            Changes to these settings apply to a new session; the current record
-            retains its original goal and history.
-          </p>
-        )}
-      </section>
+      </details>
       {study && (
-        <>
-          <section className="panel">
-            <h2>{study.name} · current session</h2>
-            <p>Goal: {study.config.goal}</p>
-            <p>
-              {study.files.length} selected files ·{" "}
-              {study.turns.filter((t) => t.assessment).length} answers reviewed
-              · {study.turns.filter((t) => t.answer === "[Skipped]").length}{" "}
-              skipped · target {study.config.count} questions
-            </p>
-            <label>
-              AI mode
-              <select
-                disabled={busy}
-                value={mode}
-                onChange={(e) => {
-                  invalidate();
-                  setMode(e.target.value as "device" | "cloud");
-                }}
-              >
-                <option value="device">Private device-only tutoring</option>
-                <option value="cloud">
-                  Cloud tutoring — approve each request
-                </option>
-              </select>
-            </label>
-            <p>
-              {mode === "device"
-                ? "Device requests are limited to 16,000 characters including source and history. No cloud fallback."
-                : "Cloud requests are limited to 180,000 characters including source and history. Inspect for credentials and private information before approving."}
-            </p>
-            <label>
-              Learning outline (editable)
-              <textarea
-                maxLength={3000}
-                value={outline}
-                disabled={busy}
-                onChange={(e) => {
-                  invalidate();
-                  setOutline(e.target.value);
-                }}
-                placeholder="AI will propose topics with the first question. One topic per line."
-              />
-            </label>
-            <label>
-              Guide the next question
-              <input
-                maxLength={1000}
-                value={direction}
-                disabled={busy}
-                onChange={(e) => {
-                  invalidate();
-                  setDirection(e.target.value);
-                }}
-                placeholder="Make it simpler, give an analogy, twist the routing condition…"
-              />
-            </label>
-            {study.turns.length < study.config.count && (
-              <p>Next question: {contextDescription("question")}</p>
-            )}
-            {latest && (
-              <article>
-                <h2>
-                  Question {study.turns.length} of {study.config.count}
-                </h2>
-                <p>
-                  {latest.question.topic} ·{" "}
-                  {latest.question.hypothetical
-                    ? "Hypothetical variation of your code"
-                    : "About your selected code"}
-                </p>
-                <p>
-                  Question mode:{" "}
-                  {latest.source === "ON_DEVICE" ? "device only" : "cloud"}
-                </p>
-                <h3>{latest.question.question}</h3>
-                <details open>
-                  <summary>Source: {latest.question.sourcePath}</summary>
-                  <pre>{latest.question.quote}</pre>
-                </details>
-                <label>
-                  Your answer
-                  <textarea
-                    maxLength={5000}
-                    disabled={busy}
-                    value={answer}
-                    onChange={(e) => {
-                      invalidate();
-                      setAnswer(e.target.value);
-                    }}
-                  />
-                </label>
-                {answer.trim() && (
-                  <p>Answer review: {contextDescription("assessment")}</p>
-                )}
-                <p>
-                  Draft answers are saved when reviewed or skipped; copy an
-                  unfinished draft before leaving.
-                </p>
-                <button
-                  disabled={
-                    busy ||
-                    !answer.trim() ||
-                    !firebaseConfigured ||
-                    (mode === "cloud" && !cloudConfigured)
-                  }
-                  onClick={() => void request("assessment")}
-                >
-                  Review my answer
-                </button>
-                {!latest.assessment && (
-                  <button disabled={busy} onClick={() => void skip()}>
-                    Skip this question
-                  </button>
-                )}
-                {latest.assessment && answer === latest.answer && (
-                  <aside className="notice">
-                    <h3>AI assessment: {latest.assessment.assessment}</h3>
-                    <p>
-                      Assessment mode:{" "}
-                      {latest.assessmentSource === "ON_DEVICE"
-                        ? "device only"
-                        : latest.assessmentSource === "IN_CLOUD"
-                          ? "cloud"
-                          : "not recorded in this older session"}
-                    </p>
-                    <p>{latest.assessment.feedback}</p>
-                    <p>Suggested next focus: {latest.assessment.followUp}</p>
-                  </aside>
-                )}
-              </article>
-            )}
-            {!complete && (
-              <button
-                className="primary"
-                disabled={
-                  busy ||
-                  !firebaseConfigured ||
-                  (mode === "cloud" && !cloudConfigured) ||
-                  answer !== (latest?.answer ?? "") ||
-                  !!(
-                    latest &&
-                    !latest.assessment &&
-                    latest.answer !== "[Skipped]"
-                  )
-                }
-                onClick={() => void request("question")}
-              >
-                {latest ? "Generate next question" : "Generate first question"}
-              </button>
-            )}
-            {complete && (
-              <p role="status">
-                Question target reached. Review your recap or start a focused
-                revision session with new settings.
-              </p>
-            )}
-            {!firebaseConfigured && (
-              <p>
-                Configure Firebase in Settings to generate tutoring questions.
-              </p>
-            )}
-            {busy && (
-              <button
-                onClick={() => {
-                  invalidate();
-                  setMessage("Cancelled. Pending results will be discarded.");
-                }}
-              >
-                Cancel request
-              </button>
-            )}
-            {preview && (
-              <section className="notice">
-                <h3>Exact cloud payload</h3>
-                <p>
-                  The source snippets and included history and answer below will
-                  be sent to Firebase AI Logic. The fixed tutoring instruction
-                  is in the application source.
-                </p>
-                <p>{describeContext(preview.payload)}</p>
-                <pre className="tutor-payload">{preview.payload}</pre>
-                {!grant ? (
-                  <button
-                    onClick={() =>
-                      setGrant(
-                        approvePayload(preview.payload, () =>
-                          payloadFor(preview.operation),
-                        ),
-                      )
-                    }
-                  >
-                    Approve this payload
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() => void request(preview.operation, grant)}
-                    >
-                      Send approved request
-                    </button>
-                    <button
-                      onClick={() => {
-                        invalidate();
-                        setMessage("Approval revoked.");
-                      }}
-                    >
-                      Revoke approval
-                    </button>
-                  </>
-                )}
-              </section>
-            )}
-            <p role="status">{receipt}</p>
-          </section>
-          <section className="panel">
-            <h2>Session recap</h2>
-            <p>
-              Topic coverage and AI assessments describe this session, not
-              verified mastery. No imported code was executed.
-            </p>
-            {study.turns.map((t, i) => (
-              <details key={i}>
-                <summary>
-                  {i + 1}. {t.question.topic} ·{" "}
-                  {t.assessment?.assessment ??
-                    (t.answer === "[Skipped]" ? "skipped" : "awaiting answer")}
-                </summary>
-                <p>{t.question.question}</p>
-                <p>
-                  Question mode:{" "}
-                  {t.source === "ON_DEVICE" ? "device only" : "cloud"}.{" "}
-                  {t.assessment &&
-                    `Assessment mode: ${t.assessmentSource === "ON_DEVICE" ? "device only" : t.assessmentSource === "IN_CLOUD" ? "cloud" : "not recorded in this older session"}.`}
-                </p>
-                <p>Your answer: {t.answer || "Not submitted"}</p>
-                <p>{t.assessment?.feedback}</p>
-              </details>
-            ))}
-            <button onClick={() => void exportCurrentStudy()}>
-              Download private learning record
-            </button>
-          </section>
-        </>
+        <p>Start a new session with these settings and the same source.</p>
       )}
-      <div className="notice" role="status">
-        {message}
-      </div>
-      <section className="panel">
-        <h2>Saved project sessions</h2>
-        <TutorRecovery
+      <button
+        className="primary"
+        disabled={busy || (!study && !selected.length)}
+        onClick={() => void create()}
+      >
+        {study
+          ? "Start another session with these settings"
+          : "Create learning session"}
+      </button>
+    </>
+  );
+  const savedSessions = (
+    <details className="panel" open={!study && studies.length > 0}>
+      <summary>Saved project sessions</summary>
+      {studies.map((s) => (
+        <div key={s.id}>
+          <button disabled={busy} onClick={() => resume(s)}>
+            Resume {s.name} · {s.turns.length}/{s.config.count} questions
+          </button>
+        </div>
+      ))}
+      {study && (
+        <button
           disabled={busy}
-          onRestored={(restored) => {
-            invalidate();
+          onClick={() => {
+            resetImport();
             current.current = undefined;
             setStudy(undefined);
-            setStudies(restored);
-            setFiles([]);
-            setSelected([]);
-            setImportSummary("");
-            setAnswer("");
-            setOutline("");
-            setDirection("");
-            setMessage(
-              "Project tutor backup restored. Resume a saved session to continue.",
-            );
           }}
-        />
-        {studies.map((s) => (
-          <div key={s.id}>
-            <button disabled={busy} onClick={() => resume(s)}>
-              Resume {s.name} · {s.turns.length}/{s.config.count} questions
+        >
+          Import a different project
+        </button>
+      )}
+      <TutorRecovery
+        disabled={busy}
+        onRestored={(restored) => {
+          resetImport();
+          current.current = undefined;
+          setStudy(undefined);
+          setStudies(restored);
+          setAnswer("");
+          setOutline("");
+          setDirection("");
+          setLessonFocus("");
+          setMessage(
+            "Project tutor backup restored. Resume a saved session to continue.",
+          );
+        }}
+      />
+    </details>
+  );
+  return (
+    <section className="page project-tutor">
+      <header className="tutor-intro">
+        <h1>Learn from your project</h1>
+        {!study && (
+          <p>
+            Choose a demo or your source files. Start with a guided lesson, then
+            practise with questions about the code.
+          </p>
+        )}
+      </header>
+      {!study ? (
+        <>
+          <div className="tutor-steps">
+            <section className="panel">
+              <h2>Choose a project</h2>
+              <p>
+                Choose up to 100 source files, with 40,000 characters per file
+                and 120,000 total. The tutor reads the code as text.
+              </p>
+              <ImportPicker
+                busy={busy}
+                onImport={importFiles}
+                onScan={resetImport}
+              />
+              {importSummary && <p role="status">{importSummary}</p>}
+              {files.length > 0 && (
+                <SourceSelection
+                  files={files}
+                  selected={selected}
+                  busy={busy}
+                  onToggle={(path, checked) => {
+                    invalidate();
+                    setSelected((previous) =>
+                      checked
+                        ? [...previous, path]
+                        : previous.filter((item) => item !== path),
+                    );
+                  }}
+                />
+              )}
+            </section>
+            <section className="panel">
+              <h2>Choose what you want to learn</h2>
+              {sessionSettings}
+              {message && (
+                <p className="notice" role="status">
+                  {message}
+                </p>
+              )}
+            </section>
+          </div>
+          {savedSessions}
+        </>
+      ) : (
+        <>
+          <h2 ref={sessionHeading} tabIndex={-1}>
+            {study.name} · current session
+          </h2>
+          <div
+            className="tutor-tabs"
+            role="group"
+            aria-label="Learning session"
+          >
+            <button
+              aria-pressed={view === "learn"}
+              onClick={() => switchView("learn")}
+            >
+              Learn
+            </button>
+            <button
+              aria-pressed={view === "practice"}
+              onClick={() => switchView("practice")}
+            >
+              Practice
             </button>
           </div>
-        ))}
-        {study && (
-          <button
-            disabled={busy}
-            onClick={() => {
-              invalidate();
-              current.current = undefined;
-              setStudy(undefined);
-              setFiles([]);
-              setSelected([]);
-              setImportSummary("");
-            }}
-          >
-            Import a different project
-          </button>
-        )}
-      </section>
+          <div className="tutor-layout">
+            <section
+              className="panel tutor-primary"
+              ref={primaryPanel}
+              tabIndex={-1}
+              aria-label={
+                view === "learn" ? "Guided lesson" : "Project practice"
+              }
+            >
+              {view === "learn" ? (
+                <>
+                  <LessonWorkspace
+                    key={study.id}
+                    stage={stage}
+                    lessons={study.lessons ?? []}
+                    files={study.files}
+                    busy={busy}
+                    canGenerate={canGenerate && !lessonLimitReached}
+                    focus={lessonFocus}
+                    onStage={switchStage}
+                    onFocus={(focus) => {
+                      invalidate();
+                      setLessonFocus(focus);
+                    }}
+                    onGenerate={() => void request("lesson")}
+                  />
+                  {lessonLimitReached && (
+                    <p>
+                      Lesson limit reached. Open Learning settings to start
+                      another session.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  {latest ? (
+                    <article>
+                      <p>
+                        Question {study.turns.length} of {study.config.count}
+                      </p>
+                      <p>
+                        {latest.question.topic} ·{" "}
+                        {latest.question.hypothetical
+                          ? "Hypothetical variation of your code"
+                          : "About your selected code"}
+                      </p>
+                      <p>
+                        Question mode:{" "}
+                        {latest.source === "ON_DEVICE"
+                          ? "device only"
+                          : "cloud"}
+                      </p>
+                      <h3 data-tutor-result="question" tabIndex={-1}>
+                        {latest.question.question}
+                      </h3>
+                      <details open>
+                        <summary>Source: {latest.question.sourcePath}</summary>
+                        <pre>{latest.question.quote}</pre>
+                      </details>
+                      <label>
+                        Your answer
+                        <textarea
+                          maxLength={5000}
+                          disabled={busy}
+                          value={answer}
+                          onChange={(e) => {
+                            invalidate();
+                            setAnswer(e.target.value);
+                          }}
+                        />
+                      </label>
+                      <p>Review or skip to save your answer.</p>
+                      {answer.trim() && (
+                        <details>
+                          <summary>Answer review context</summary>
+                          <p>{contextDescription("assessment")}</p>
+                        </details>
+                      )}
+                      <button
+                        disabled={!canGenerate || !answer.trim()}
+                        onClick={() => void request("assessment")}
+                      >
+                        Review my answer
+                      </button>
+                      {!latest.assessment && (
+                        <button disabled={busy} onClick={() => void skip()}>
+                          Skip this question
+                        </button>
+                      )}
+                      {latest.assessment && answer === latest.answer && (
+                        <aside className="notice">
+                          <h4 data-tutor-result="assessment" tabIndex={-1}>
+                            AI assessment: {latest.assessment.assessment}
+                          </h4>
+                          <p>
+                            Assessment mode:{" "}
+                            {latest.assessmentSource === "ON_DEVICE"
+                              ? "device only"
+                              : latest.assessmentSource === "IN_CLOUD"
+                                ? "cloud"
+                                : "not recorded in this older session"}
+                          </p>
+                          <p>{latest.assessment.feedback}</p>
+                          <p>
+                            Suggested next focus: {latest.assessment.followUp}
+                          </p>
+                        </aside>
+                      )}
+                    </article>
+                  ) : (
+                    <p>
+                      Try a question about your code and answer in your own
+                      words.
+                    </p>
+                  )}
+                  {!complete ? (
+                    <button
+                      className="primary"
+                      disabled={
+                        !canGenerate ||
+                        answer !== (latest?.answer ?? "") ||
+                        !!(
+                          latest &&
+                          !latest.assessment &&
+                          latest.answer !== "[Skipped]"
+                        )
+                      }
+                      onClick={() => void request("question")}
+                    >
+                      {latest
+                        ? "Generate next question"
+                        : "Generate first question"}
+                    </button>
+                  ) : (
+                    <p role="status">
+                      Question target reached. Review your recap or start
+                      another session in Learning settings.
+                    </p>
+                  )}
+                </>
+              )}
+              {!firebaseConfigured ? (
+                <p>
+                  Configure Firebase in Settings to generate lessons and
+                  questions.
+                </p>
+              ) : mode === "cloud" && !cloudConfigured ? (
+                <p>
+                  Configure cloud tutoring in Settings or choose device-only
+                  tutoring.
+                </p>
+              ) : null}
+              {preview && (
+                <section className="notice">
+                  <h3 ref={previewHeading} tabIndex={-1}>
+                    Exact cloud payload
+                  </h3>
+                  <p>
+                    Firebase AI Logic will receive the contents below after you
+                    approve and send. The app also supplies its fixed tutoring
+                    instruction.
+                  </p>
+                  <p>{describeContext(preview.payload)}</p>
+                  <pre
+                    className="tutor-payload"
+                    tabIndex={0}
+                    aria-label="Exact cloud request text"
+                  >
+                    {preview.payload}
+                  </pre>
+                  {!grant ? (
+                    <button
+                      onClick={() =>
+                        setGrant(
+                          approvePayload(preview.payload, () =>
+                            payloadFor(preview.operation),
+                          ),
+                        )
+                      }
+                    >
+                      Approve this payload
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        ref={sendButton}
+                        className="primary"
+                        disabled={busy}
+                        onClick={() => void request(preview.operation, grant)}
+                      >
+                        Send approved request
+                      </button>
+                      <button
+                        onClick={() => {
+                          invalidate();
+                          setMessage("Approval revoked.");
+                          primaryPanel.current?.focus();
+                        }}
+                      >
+                        Revoke approval
+                      </button>
+                    </>
+                  )}
+                </section>
+              )}
+              {busy && (
+                <button
+                  onClick={() => {
+                    invalidate();
+                    setMessage("Cancelled. Pending results will be discarded.");
+                    primaryPanel.current?.focus();
+                  }}
+                >
+                  Cancel request
+                </button>
+              )}
+              <div aria-live="polite">
+                {message && <p className="notice">{message}</p>}
+                {receipt && <p>{receipt.label}</p>}
+              </div>
+            </section>
+            <aside className="tutor-secondary" aria-label="Session tools">
+              <section className="panel">
+                <label>
+                  AI mode
+                  <select
+                    disabled={busy}
+                    value={mode}
+                    onChange={(e) => {
+                      invalidate();
+                      setMode(e.target.value as "device" | "cloud");
+                    }}
+                  >
+                    <option value="device">Private device-only tutoring</option>
+                    <option value="cloud">Cloud tutoring with approval</option>
+                  </select>
+                </label>
+                <p>
+                  {mode === "device"
+                    ? "Device-only requests run in your browser with a 16,000-character context limit."
+                    : "Review the exact contents before sending each cloud request. The context limit is 180,000 characters."}
+                </p>
+              </section>
+              {view === "practice" && (
+                <details className="panel">
+                  <summary>Practice settings</summary>
+                  <label>
+                    Learning outline (editable)
+                    <textarea
+                      maxLength={3000}
+                      value={outline}
+                      disabled={busy}
+                      onChange={(e) => {
+                        invalidate();
+                        setOutline(e.target.value);
+                      }}
+                      placeholder="The first question suggests topics. You can write one topic per line."
+                    />
+                  </label>
+                  <label>
+                    Guide the next question
+                    <input
+                      maxLength={1000}
+                      value={direction}
+                      disabled={busy}
+                      onChange={(e) => {
+                        invalidate();
+                        setDirection(e.target.value);
+                      }}
+                      placeholder="Start simpler or ask about a different condition"
+                    />
+                  </label>
+                  {study.turns.length < study.config.count && (
+                    <p>{contextDescription("question")}</p>
+                  )}
+                </details>
+              )}
+              <details className="panel">
+                <summary>Learning settings</summary>
+                {sessionSettings}
+              </details>
+              <details className="panel">
+                <summary>Session recap</summary>
+                <p>Learning goal: {study.config.goal}</p>
+                <p>
+                  {study.files.length} selected files ·{" "}
+                  {study.turns.filter((turn) => turn.assessment).length} answers
+                  reviewed ·{" "}
+                  {
+                    study.turns.filter((turn) => turn.answer === "[Skipped]")
+                      .length
+                  }{" "}
+                  skipped · target {study.config.count} questions
+                </p>
+                <p>
+                  AI feedback is advisory. Practice records show your activity
+                  during this session.
+                </p>
+                {study.lessons?.map((saved, index) => (
+                  <details key={index}>
+                    <summary>
+                      {teachingStageLabel(saved.stage)} · {saved.lesson.title}
+                    </summary>
+                    <LessonReader saved={saved} files={study.files} />
+                  </details>
+                ))}
+                {study.turns.map((turn, index) => (
+                  <details key={index}>
+                    <summary>
+                      {index + 1}. {turn.question.topic} ·{" "}
+                      {turn.assessment?.assessment ??
+                        (turn.answer === "[Skipped]"
+                          ? "skipped"
+                          : "awaiting answer")}
+                    </summary>
+                    <p>{turn.question.question}</p>
+                    <p>
+                      Question mode:{" "}
+                      {turn.source === "ON_DEVICE" ? "device only" : "cloud"}
+                    </p>
+                    {turn.assessment && (
+                      <p>
+                        Assessment mode:{" "}
+                        {turn.assessmentSource === "ON_DEVICE"
+                          ? "device only"
+                          : turn.assessmentSource === "IN_CLOUD"
+                            ? "cloud"
+                            : "not recorded in this older session"}
+                      </p>
+                    )}
+                    <p>Your answer: {turn.answer || "Not submitted"}</p>
+                    {turn.assessment && <p>{turn.assessment.feedback}</p>}
+                  </details>
+                ))}
+                <button onClick={() => void exportCurrentStudy()}>
+                  Download private learning record
+                </button>
+              </details>
+              {savedSessions}
+            </aside>
+          </div>
+        </>
+      )}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { citationOptions } from "./citation-options";
+import { citationOptions, lessonCitationOptions } from "./citation-options";
 describe("constrained device citations", () => {
   it("prefers unique code lines over comments and ambiguous repeated statements", () => {
     const result = citationOptions([
@@ -40,6 +40,18 @@ describe("constrained device citations", () => {
         },
       ]).quotes.length,
     ).toBeLessThanOrEqual(24);
+  });
+  it("offers a unique whole-excerpt lesson citation when the short fallback repeats", () => {
+    const repeatedSource = "x".repeat(3000);
+    expect(
+      lessonCitationOptions([
+        { path: "a.ts", text: repeatedSource },
+        { path: "b.ts", text: "export const route = 'billing';\n" },
+      ]),
+    ).toEqual([
+      { path: "a.ts", quotes: [repeatedSource] },
+      { path: "b.ts", quotes: ["export const route = 'billing';"] },
+    ]);
   });
   it("refuses missing source instead of inventing a citation", () => {
     expect(() => citationOptions([])).toThrow();

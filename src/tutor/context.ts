@@ -1,4 +1,7 @@
-import type { SourceFile, Turn, TutorConfig } from "./model";
+import { z } from "zod";
+import type { Question, SourceFile, Turn, TutorConfig } from "./model";
+
+export type TutorOperation = "lesson" | "question" | "assessment";
 
 type SourceManifest = {
   path: string;
@@ -17,6 +20,71 @@ export type ContextReport = {
   };
 };
 type Excerpt = SourceFile & { startUtf16: number; endUtf16: number };
+const excerptsSchema = z.array(
+  z
+    .object({
+      path: z.string(),
+      text: z.string(),
+      startUtf16: z.number().int().nonnegative(),
+      endUtf16: z.number().int().nonnegative(),
+    })
+    .refine((file) => file.endUtf16 - file.startUtf16 === file.text.length),
+);
+
+function splitsSurrogatePair(text: string, offset: number): boolean {
+  return (
+    offset > 0 &&
+    offset < text.length &&
+    /[\uD800-\uDBFF]/u.test(text[offset - 1]!) &&
+    /[\uDC00-\uDFFF]/u.test(text[offset]!)
+  );
+}
+
+export function isExactSourceQuote(
+  text: string,
+  quote: string,
+  startUtf16: number,
+): boolean {
+  const end = startUtf16 + quote.length;
+  return (
+    Number.isSafeInteger(startUtf16) &&
+    startUtf16 >= 0 &&
+    text.slice(startUtf16, end) === quote &&
+    !splitsSurrogatePair(text, startUtf16) &&
+    !splitsSurrogatePair(text, end)
+  );
+}
+
+export function locateQuestionSource(
+  citation: Pick<Question, "sourcePath" | "quote">,
+  payload: string,
+): number {
+  const excerpts = excerptsSchema.parse(JSON.parse(payload).files);
+  let offset: number | undefined;
+  for (const excerpt of excerpts) {
+    if (excerpt.path !== citation.sourcePath) continue;
+    const local = excerpt.text.indexOf(citation.quote);
+    if (local < 0) continue;
+    const absolute = excerpt.startUtf16 + local;
+    if (
+      excerpt.text.indexOf(citation.quote, local + 1) >= 0 ||
+      (offset !== undefined && offset !== absolute)
+    )
+      throw new Error(
+        "The source quote is ambiguous in the request excerpts because it has multiple occurrences. Regenerate with a longer unique quote or narrow the selected source.",
+      );
+    if (!isExactSourceQuote(excerpt.text, citation.quote, local))
+      throw new Error(
+        "The source quote splits a UTF-16 character. Regenerate the response.",
+      );
+    offset = absolute;
+  }
+  if (offset === undefined)
+    throw new Error(
+      "AI source quote is not in the supplied request excerpts. Regenerate the response.",
+    );
+  return offset;
+}
 
 // These are deterministic excerpts and counts, not a model-written memory.
 // The complete source and learning record remain in the IndexedDB Study.
@@ -24,7 +92,7 @@ export function buildContext(
   files: SourceFile[],
   config: TutorConfig,
   turns: Turn[],
-  operation: "question" | "assessment",
+  operation: TutorOperation,
   answer: string,
   mode: "device" | "cloud",
   direction: string,
@@ -36,19 +104,9 @@ export function buildContext(
   for (const turn of turns) {
     if (turn.sourceStartUtf16 === undefined) continue;
     const file = files.find((file) => file.path === turn.question.sourcePath);
-    const start = turn.sourceStartUtf16;
-    const end = start + turn.question.quote.length;
     if (
       !file ||
-      !Number.isSafeInteger(start) ||
-      start < 0 ||
-      file.text.slice(start, end) !== turn.question.quote ||
-      (start > 0 &&
-        /[\uD800-\uDBFF]/u.test(file.text[start - 1]!) &&
-        /[\uDC00-\uDFFF]/u.test(file.text[start]!)) ||
-      (end < file.text.length &&
-        /[\uD800-\uDBFF]/u.test(file.text[end - 1]!) &&
-        /[\uDC00-\uDFFF]/u.test(file.text[end]!))
+      !isExactSourceQuote(file.text, turn.question.quote, turn.sourceStartUtf16)
     )
       throw new Error(
         "Stored source offset does not match the exact original quote. Regenerate the question or start a new session.",
@@ -203,10 +261,9 @@ export function buildContext(
     excerpted: true,
   });
   const oldTurns = operation === "assessment" ? turns.slice(0, -1) : turns;
-  // Reserve source room before recent history; a question without evidence is
-  // not usable. Mode caps stay fixed, regardless of total session length.
+  // Reserve room for source excerpts before adding recent history.
   const sourceReserve =
-    operation === "question"
+    operation !== "assessment"
       ? Math.min(3500, Math.max(0, limit - encode().length))
       : 0;
   const recent: object[] = [];
@@ -232,7 +289,7 @@ export function buildContext(
     }
   }
 
-  if (operation === "question") {
+  if (operation !== "assessment") {
     const words = [
       ...new Set(
         `${config.goal} ${direction}`

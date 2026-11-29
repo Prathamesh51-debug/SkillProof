@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { validateLessonEvidence } from "./lessons";
 import { readQuestion, studySchema, validateFiles, type Study } from "./model";
 const db = new Dexie("skillproof-project-tutor-v1");
 db.version(1).stores({ studies: "id,updatedAt" });
@@ -31,6 +32,8 @@ export function validateStoredStudy(input: unknown): Study {
         throw new Error("The saved source location does not match its quote.");
     }
   }
+  for (const { lesson } of study.lessons ?? [])
+    validateLessonEvidence(lesson, study.files);
   return study;
 }
 export async function listStudies() {

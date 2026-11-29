@@ -1,8 +1,13 @@
 import { z } from "zod";
 import { parseModelJson } from "../ai/model-json";
 import { exclusionReason } from "./import-policy";
-import { buildContext } from "./context";
-export { describeContext, contextReport } from "./context";
+import { buildContext, type TutorOperation } from "./context";
+import { MAX_SAVED_LESSONS, savedLessonSchema } from "./lessons";
+export {
+  describeContext,
+  contextReport,
+  locateQuestionSource,
+} from "./context";
 
 export const configSchema = z.strictObject({
   goal: z.string().trim().min(1).max(2000),
@@ -68,49 +73,6 @@ export const turnSchema = z.strictObject({
   sourceStartUtf16: z.number().int().nonnegative().optional(),
 });
 export type Turn = z.infer<typeof turnSchema>;
-export function locateQuestionSource(
-  question: Question,
-  payload: string,
-): number {
-  const excerpts = z
-    .array(
-      z
-        .object({
-          path: z.string(),
-          text: z.string(),
-          startUtf16: z.number().int().nonnegative(),
-          endUtf16: z.number().int().nonnegative(),
-        })
-        .refine((file) => file.endUtf16 - file.startUtf16 === file.text.length),
-    )
-    .parse(JSON.parse(payload).files);
-  const excerpt = excerpts.find(
-    (file) =>
-      file.path === question.sourcePath && file.text.includes(question.quote),
-  );
-  if (!excerpt)
-    throw new Error(
-      "AI source quote is not in the supplied request excerpts. Regenerate the question.",
-    );
-  const local = excerpt.text.indexOf(question.quote);
-  if (excerpt.text.indexOf(question.quote, local + 1) >= 0)
-    throw new Error(
-      "The source quote is ambiguous within the request excerpt because it has multiple occurrences. Regenerate the question with a longer unique quote or narrow the selected source.",
-    );
-  const end = local + question.quote.length;
-  if (
-    (local > 0 &&
-      /[\uD800-\uDBFF]/u.test(excerpt.text[local - 1]!) &&
-      /[\uDC00-\uDFFF]/u.test(excerpt.text[local]!)) ||
-    (end < excerpt.text.length &&
-      /[\uD800-\uDBFF]/u.test(excerpt.text[end - 1]!) &&
-      /[\uDC00-\uDFFF]/u.test(excerpt.text[end]!))
-  )
-    throw new Error(
-      "The source quote splits a UTF-16 character. Regenerate the question.",
-    );
-  return excerpt.startUtf16 + local;
-}
 export function readQuestion(
   raw: string,
   files: SourceFile[],
@@ -143,7 +105,7 @@ export function makePayload(
   files: SourceFile[],
   config: TutorConfig,
   turns: Turn[],
-  operation: "question" | "assessment",
+  operation: TutorOperation,
   answer: string,
   mode: "device" | "cloud",
   direction = "",
@@ -171,6 +133,7 @@ export const studySchema = z.strictObject({
   config: configSchema,
   outline: z.array(z.string().max(150)).max(20),
   turns: z.array(turnSchema).max(100),
+  lessons: z.array(savedLessonSchema).max(MAX_SAVED_LESSONS).optional(),
   updatedAt: z.number(),
 });
 export type Study = z.infer<typeof studySchema>;

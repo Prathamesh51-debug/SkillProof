@@ -70,9 +70,9 @@ export function TutorRecovery({
     <section className="panel" aria-labelledby={`${id}-heading`}>
       <h2 id={`${id}-heading`}>Project tutor backup &amp; restore</h2>
       <p>
-        Back up all saved project tutor sessions, selected source files,
-        questions, answers and feedback. Authored exercise backups are separate.
-        Files stay on this device unless you share them.
+        Back up saved tutor sessions with their selected source files, lessons,
+        questions, answers and feedback. Files stay on this device unless you
+        share them.
       </p>
       <button disabled={blocked} onClick={() => void exportBackup()}>
         Download tutor backup

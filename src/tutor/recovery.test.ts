@@ -76,6 +76,85 @@ describe("project tutor recovery", () => {
     ).toEqual(["Two", "Two"]);
   });
 
+  it("restores a legacy study and a lesson with its exact offset and inference source", async () => {
+    const legacy = study();
+    const current = {
+      ...study("Current project"),
+      lessons: [
+        {
+          stage: "flow" as const,
+          lesson: {
+            title: "Where the total starts",
+            explanation: "The selected source initializes the total with 2.",
+            evidence: [
+              { sourcePath: "src/cart.ts", quote: "total = 2", startUtf16: 13 },
+            ],
+            unknowns: ["The caller is not in these excerpts."],
+          },
+          source: "IN_CLOUD" as const,
+          contextSummary: "One selected file was supplied.",
+        },
+      ],
+    };
+    const restored = await restoreTutorBackup(backup([legacy, current]));
+    expect(restored[0]?.lessons).toBeUndefined();
+    expect(restored[1]?.lessons).toEqual(current.lessons);
+    expect(
+      JSON.parse(await exportTutorBackup()).studies.find(
+        (record: Study) => record.id === restored[1]?.id,
+      ).lessons,
+    ).toEqual(current.lessons);
+  });
+
+  it("rejects invalid lesson stages, offsets and history sizes before replacing studies", async () => {
+    const saved = study();
+    await storage.saveStudy(saved, undefined);
+    const lesson = {
+      stage: "code",
+      lesson: {
+        title: "A total starts at two",
+        explanation: "The variable is initialized with two.",
+        evidence: [
+          { sourcePath: "src/cart.ts", quote: "total = 2", startUtf16: 13 },
+        ],
+        unknowns: [],
+      },
+      source: "ON_DEVICE",
+      contextSummary: "One selected file was supplied.",
+    };
+    for (const lessons of [
+      [{ ...lesson, stage: "quiz" }],
+      [
+        {
+          ...lesson,
+          lesson: {
+            ...lesson.lesson,
+            evidence: [{ ...lesson.lesson.evidence[0], startUtf16: 12 }],
+          },
+        },
+      ],
+      [
+        {
+          ...lesson,
+          lesson: {
+            ...lesson.lesson,
+            evidence: [
+              { ...lesson.lesson.evidence[0], sourcePath: "src/missing.ts" },
+            ],
+          },
+        },
+      ],
+      Array(31).fill(lesson),
+    ]) {
+      await expect(
+        restoreTutorBackup(backup([{ ...study(), lessons }])),
+      ).rejects.toThrow();
+      expect((await storage.listStudies()).map((record) => record.id)).toEqual([
+        saved.id,
+      ]);
+    }
+  });
+
   it("never reuses an imported identity even if UUID allocation collides", async () => {
     const imported = study();
     const freshId = crypto.randomUUID();
