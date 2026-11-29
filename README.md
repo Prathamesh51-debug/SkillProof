@@ -1,6 +1,6 @@
 # SkillProof
 
-**Make the skill yours.** A local-first JavaScript practice workbench for understanding, changing and independently revisiting code.
+**Make the skill yours.** Learn from your own selected source code with private, project-grounded AI questions and explicitly approved cloud feedback. Includes a separate JavaScript practice workbench with executable checks.
 
 Start with a small project, explain its original behavior, predict a result, repair an implementation and run authored checks. Optional Firebase coaching offers contextual hints. A different challenge disables in-app assistance, and a retention task opens 24 hours after a successful transfer attempt.
 
@@ -31,7 +31,7 @@ Open **http://127.0.0.1:5196** once online and wait for **offline ready**. Reloa
 
 Question generation and answer review support Firebase device-only tutoring or explicitly approved cloud requests. Every generated question must cite an exact quote from the selected source. Feedback is advisory; imported projects are never executed. The editable outline guides subsequent questions. Skipping and changing settings are available; changed settings create a fresh session while preserving earlier records. “Whole project” means all selected files within the displayed context limits, not unseen dependencies or omitted source.
 
-Import limits are 100 files, 40,000 source characters per file and 120,000 total. Device requests permit 16,000 characters of payload; cloud permits 180,000 including history. Nothing is silently truncated. Inspect source for embedded secrets before cloud approval. Folder reads are snapshots; reimport to use code changes. Tutor draft answers persist on assessment/skip, and the existing exercise backup does not cover tutor sessions.
+Import limits are 100 files, 40,000 source characters per file and 120,000 total. Device requests permit 16,000 characters of payload; cloud permits 180,000 including history. Requests use bounded source excerpts, recent compact history and session-wide coverage counts. The context summary and payload manifest disclose omitted source/history and exact source ranges. Complete source and history remain local. Large mandatory answers/settings can still exceed the budget and require narrowing. Inspect source for embedded secrets before cloud approval. Folder reads are snapshots; reimport to use code changes. Tutor draft answers persist on assessment/skip. Use **Download tutor backup** and the matching restore controls on Project tutor; the exercise backup in Settings is separate.
 
 Large folder discovery scans metadata first. Dependency folders, Python environments/site-packages, caches, build output, hidden files, credential filenames, bundles and lockfiles are filtered before content reads and before the session file limit. Exclusion counts are displayed. If eligible source is still too large, use the paged source picker, path filter, extra excluded folder names and recommended source subset; explicitly read that selection. Recommendations are filename/size heuristics, not a complete project analysis. Actual character limits still apply after reading. The browser enumerates folder entries; the app does not upload or read excluded file contents.
 
@@ -84,7 +84,9 @@ Playwright uses installed Google Chrome. Browser execution and IndexedDB are rea
 
 ## Boundaries
 
-This first release supports controlled projects, not arbitrary repository uploads, dependency installation or server-side execution. It stores the full current session and up to 200 attempts; it refuses further history rather than discarding milestones silently. Browser backups are private data and are bounded to 32 MB.
+The project tutor reads user-selected source as text; it does not run imported projects, install their dependencies or guarantee complete project understanding. It supports at most 100 questions per session; exact repeated questions are rejected, while semantic paraphrases can still occur. Assessment labels are AI advice, and question/assessment inference modes are recorded separately. Backups are private data, bounded to 32 MB, and replace only their own tutor or authored-exercise store. Restore creates fresh tutor identities to reject stale writes from other tabs.
+
+The authored JavaScript workbench executes only its controlled exercises. It stores the full current session and up to 200 attempts, refusing further history rather than discarding milestones silently.
 
 The worker/iframe runner provides browser containment and interruption, not a hardened multi-tenant execution service or a hard memory quota. Test cases and authored solutions can be inspected in client code. External help and device-clock changes cannot be detected. Results are self-directed practice records, not certificates, hiring decisions or proof of general mastery. AI feedback can be wrong, and an explanation-length check does not verify understanding.
 
