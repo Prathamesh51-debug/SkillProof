@@ -39,10 +39,12 @@
   fill: none;
   stroke: var(--prism-ray);
   stroke-width: 1.5;
+  stroke-dasharray: 440 180;
+  animation: prism-light 8s linear infinite;
 }
 .prism-object {
   transform-origin: 50% 50%;
-  animation: prism-turn 18s ease-in-out infinite alternate;
+  animation: prism-turn 10s linear infinite;
 }
 .prism-face-a {
   fill: var(--prism-front);
@@ -63,7 +65,8 @@
   stroke: var(--prism-line);
   stroke-width: 1;
 }
-.prism-paused .prism-object {
+.prism-paused .prism-object,
+.prism-paused .prism-rays path {
   animation-play-state: paused;
 }
 button.prism-motion {
@@ -76,19 +79,32 @@ button.prism-motion {
   min-height: 36px;
 }
 @keyframes prism-turn {
+  0%,
+  100% {
+    transform: translateY(-8px) rotateY(-18deg) rotateZ(-7deg);
+  }
+  50% {
+    transform: translateY(8px) rotateY(18deg) rotateZ(7deg);
+  }
+}
+@keyframes prism-light {
   from {
-    transform: rotateY(-12deg) rotateZ(-4deg);
+    stroke-dashoffset: 0;
   }
   to {
-    transform: rotateY(12deg) rotateZ(4deg);
+    stroke-dashoffset: -620;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .prism-object {
+  .prism-object,
+  .prism-rays path {
     animation: none;
   }
   .prism-playing .prism-object {
-    animation: prism-turn 18s ease-in-out infinite alternate;
+    animation: prism-turn 10s linear infinite;
+  }
+  .prism-playing .prism-rays path {
+    animation: prism-light 8s linear infinite;
   }
 }
 .project-tutor .tutor-intro.tutor-intro-active {

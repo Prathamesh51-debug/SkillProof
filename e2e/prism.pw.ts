@@ -1,5 +1,39 @@
 import { test, expect } from "playwright/test";
 
+test("Prism motion is visibly different after one second and beams pause too", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const distance = await page.locator(".prism-object").evaluate((e) => {
+    const animation = e.getAnimations()[0]!;
+    animation.pause();
+    animation.currentTime = 0;
+    const start = e.getBoundingClientRect();
+    animation.currentTime = 1000;
+    const end = e.getBoundingClientRect();
+    return Math.max(
+      Math.abs(end.x - start.x),
+      Math.abs(end.y - start.y),
+      Math.abs(end.width - start.width),
+    );
+  });
+  expect(distance).toBeGreaterThan(2);
+  expect(
+    await page
+      .locator(".prism-rays path")
+      .evaluate((e) => getComputedStyle(e).animationName),
+  ).toBe("prism-light");
+  await page
+    .getByRole("button", { name: "Pause background motion", exact: true })
+    .click();
+  expect(
+    await page
+      .locator(".prism-rays path")
+      .evaluate((e) => getComputedStyle(e).animationPlayState),
+  ).toBe("paused");
+});
+
 test("chosen Prism design uses the warm dark palette and supports quiet motion", async ({
   page,
 }) => {
