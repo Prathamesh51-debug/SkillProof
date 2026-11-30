@@ -11,6 +11,8 @@ export function coachingFailure(
     /^(appCheck|ai)\/[a-z-]{1,60}$/.test(candidate)
       ? candidate
       : undefined;
+  if (code === "appCheck/initial-throttle" || code === "appCheck/throttled")
+    return `App Check browser verification was rejected (${code}). Copy any unfinished answer, reload this page, then review and approve the request again. If it keeps failing, contact the app owner.`;
   if (code?.startsWith("appCheck/"))
     return `App Check could not attest this browser (${code}). For development, register this origin’s debug token privately in Firebase Console. For production, verify the site key and allowed domain.`;
   const message =

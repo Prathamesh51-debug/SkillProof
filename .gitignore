@@ -11,3 +11,4 @@ coverage/
 .tools/
 .release/
 .firebase-emulator.local.json
+.firebase/

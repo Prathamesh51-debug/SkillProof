@@ -2,6 +2,8 @@
 
 **Make the skill yours.** Learn from your selected source code with guided AI lessons and adaptive practice questions. Use private device-only tutoring or approve individual cloud requests. SkillProof also includes a JavaScript practice workbench with executable checks.
 
+[Open the live demo](https://skillproof-ec9cb.web.app). No account, installation or personal API key is needed for cloud tutoring. Choose **Try demo project**, create a learning session, then select **Cloud tutoring with approval** under **AI mode**. Review the payload, approve it, and send. Device-only tutoring requires a compatible Chrome profile with its model available.
+
 Start with a small project, explain its original behavior, predict a result, repair an implementation and run authored checks. Optional Firebase coaching offers contextual hints. A different challenge disables in-app assistance, and a retention task opens 24 hours after a successful transfer attempt.
 
 ## Run locally
@@ -107,7 +109,7 @@ Effectiveness versus ordinary exercises plus an existing assistant remains untes
 
 ## Delivery
 
-The separate Firebase Web app and Hosting site are configured in project `threadmark-ec9cb`; no app content has been deployed. `npm run release:build` validates production settings, builds `dist` and records an offline asset manifest. `npm run hosting:verify` checks the build through the local Firebase Hosting emulator. Use the dedicated `hosting:skillproof` target only after deployment authorization. See the delivery guide for the exact command and required hosted-browser acceptance checks.
+The app is deployed at [skillproof-ec9cb.web.app](https://skillproof-ec9cb.web.app), using the dedicated `skillproof` Hosting target in project `threadmark-ec9cb`. Genuine hosted cloud tutoring, production App Check, backup/restore, offline reload and authored challenges have been tested. `npm run release:build` validates production settings and records release asset hashes; `npm run hosting:verify` checks the local Hosting emulator. Future deployments require authorization and must use the dedicated `hosting:skillproof` target. See the delivery guide for recording steps and exact runtime evidence.
 
 Design · Implementation plan · Progress and review · Demo and submission
 
