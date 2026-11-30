@@ -10,9 +10,11 @@ import {
 export function TutorRecovery({
   onRestored,
   disabled = false,
+  beforeRestore = () => true,
 }: {
   onRestored: (studies: Study[]) => void;
   disabled?: boolean;
+  beforeRestore?: () => boolean;
 }) {
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -44,7 +46,7 @@ export function TutorRecovery({
   }
 
   async function restoreBackup() {
-    if (!file || !confirmed || blocked) return;
+    if (!file || !confirmed || blocked || !beforeRestore()) return;
     setBusy(true);
     setMessage("");
     try {

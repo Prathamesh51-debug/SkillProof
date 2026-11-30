@@ -569,3 +569,110 @@ test("imports a real project snapshot and adapts a saved tutoring session", asyn
     fullPage: true,
   });
 });
+
+test("protects unsaved tutor answers on route changes, refresh and local session changes", async ({
+  page,
+}) => {
+  await page.goto("/#/tutor");
+  await page
+    .getByRole("button", { name: "Try demo project", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Create learning session", exact: true })
+    .click();
+  await expect(page.getByText(/Learning session saved/)).toBeVisible();
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open("skillproof-project-tutor-v1");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction("studies", "readwrite");
+        const table = tx.objectStore("studies");
+        const all = table.getAll();
+        all.onsuccess = () => {
+          const study = all.result[0];
+          table.put({
+            ...study,
+            version: study.version + 1,
+            turns: [
+              {
+                question: {
+                  outline: ["Verification"],
+                  topic: "Verification",
+                  question: "Why is verification checked first?",
+                  sourcePath: "support_workflow.py",
+                  quote: 'if not ticket["verified"]:',
+                  hypothetical: false,
+                },
+                answer: "",
+                source: "ON_DEVICE",
+                sourceStartUtf16: study.files[0].text.indexOf(
+                  'if not ticket["verified"]:',
+                ),
+              },
+            ],
+          });
+        };
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+  });
+  await page.reload();
+  await page.getByRole("button", { name: /Resume My project/ }).click();
+  const answer = page.getByLabel("Your answer");
+  await answer.fill("My unsaved explanation");
+  page.once("dialog", async (dialog) => {
+    expect(dialog.type()).toBe("confirm");
+    await dialog.dismiss();
+  });
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(answer).toHaveValue("My unsaved explanation");
+  await expect(page).toHaveURL(/#\/tutor$/);
+  await Promise.all([
+    page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.type()).toBe("beforeunload");
+      await dialog.dismiss();
+    }),
+    page.evaluate(() => window.location.reload()),
+  ]);
+  await expect(answer).toHaveValue("My unsaved explanation");
+  await page.getByText("Saved project sessions", { exact: true }).click();
+  page.once("dialog", async (dialog) => {
+    expect(dialog.type()).toBe("confirm");
+    await dialog.dismiss();
+  });
+  await page
+    .getByRole("button", { name: "Import a different project", exact: true })
+    .click();
+  await expect(answer).toHaveValue("My unsaved explanation");
+  await page
+    .getByRole("button", { name: "Skip this question", exact: true })
+    .click();
+  await expect(answer).toHaveValue("[Skipped]");
+  let unexpectedDialog = false;
+  page.on("dialog", async (dialog) => {
+    unexpectedDialog = true;
+    await dialog.dismiss();
+  });
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
+  expect(unexpectedDialog).toBe(false);
+  await page.getByRole("link", { name: "Learn my code", exact: true }).click();
+  await openSection(page, "Saved project sessions");
+  await page.getByRole("button", { name: /Resume My project/ }).click();
+  await openSection(page, "Saved project sessions");
+  await page
+    .getByRole("button", { name: "Import a different project", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Try demo project" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
+  expect(unexpectedDialog).toBe(false);
+});

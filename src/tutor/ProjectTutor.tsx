@@ -77,6 +77,37 @@ export function ProjectTutor() {
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const sendButton = useRef<HTMLButtonElement>(null);
   const primaryPanel = useRef<HTMLElement>(null);
+  const savedAnswer = study?.turns.at(-1)?.answer ?? "";
+  const hasUnsavedAnswer = !!answer.trim() && answer !== savedAnswer;
+  function confirmDiscardAnswer() {
+    return (
+      !hasUnsavedAnswer ||
+      window.confirm(
+        "Your answer has not been saved. Discard it and leave this question?",
+      )
+    );
+  }
+  useEffect(() => {
+    if (!hasUnsavedAnswer) return;
+    const beforeLeave = (event: Event) => {
+      if (
+        !window.confirm(
+          "Your answer has not been saved. Discard it and leave this question?",
+        )
+      )
+        event.preventDefault();
+    };
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("skillproof-before-leave", beforeLeave);
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => {
+      window.removeEventListener("skillproof-before-leave", beforeLeave);
+      window.removeEventListener("beforeunload", beforeUnload);
+    };
+  }, [hasUnsavedAnswer]);
   useEffect(() => {
     alive.current = true;
     void listStudies()
@@ -140,6 +171,7 @@ export function ProjectTutor() {
     ]);
   }
   function resume(s: Study) {
+    if (!confirmDiscardAnswer()) return;
     invalidate();
     current.current = s;
     setStudy(s);
@@ -199,6 +231,7 @@ export function ProjectTutor() {
     }
   }
   async function create() {
+    if (!confirmDiscardAnswer()) return;
     invalidate();
     setBusy(true);
     const run = epoch.current;
@@ -581,9 +614,11 @@ export function ProjectTutor() {
         <button
           disabled={busy}
           onClick={() => {
+            if (!confirmDiscardAnswer()) return;
             resetImport();
             current.current = undefined;
             setStudy(undefined);
+            setAnswer("");
           }}
         >
           Import a different project
@@ -591,6 +626,7 @@ export function ProjectTutor() {
       )}
       <TutorRecovery
         disabled={busy}
+        beforeRestore={confirmDiscardAnswer}
         onRestored={(restored) => {
           resetImport();
           current.current = undefined;

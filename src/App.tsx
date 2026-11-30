@@ -11,10 +11,22 @@ import { ThemeToggle } from "./ThemeToggle";
 function useRoute() {
   const [route, setRoute] = useState(location.hash.slice(2) || "tutor");
   useEffect(() => {
-    const fn = () => setRoute(location.hash.slice(2) || "tutor");
+    const fn = () => {
+      const next = location.hash.slice(2) || "tutor";
+      if (next === route) return;
+      if (
+        !window.dispatchEvent(
+          new Event("skillproof-before-leave", { cancelable: true }),
+        )
+      ) {
+        history.replaceState(history.state, "", `#/${route}`);
+        return;
+      }
+      setRoute(next);
+    };
     window.addEventListener("hashchange", fn);
     return () => window.removeEventListener("hashchange", fn);
-  }, []);
+  }, [route]);
   return route;
 }
 export function App() {
