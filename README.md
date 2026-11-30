@@ -27,6 +27,8 @@ Open **http://127.0.0.1:5196** once online and wait for **offline ready**. Reloa
 
 ## What is included
 
+The header's **Dark / Light** button changes appearance across all screens and remembers your preference. The initial appearance follows your system.
+
 **Learn my code** opens on the home page. Select **Try demo project** to load a small, bundled Python support-ticket workflow, or choose a project folder or individual source files. The grouped **Included files** view lets you select files and preview their contents. Choose a learning goal and **Create learning session**. Loading a demo, previewing source and saving a session work locally without Firebase.
 
 In **Learn**, start with **Project overview**, follow a feature under **Feature flow**, then inspect conditions and edge cases under **Code details**. Add an optional focus such as “explain verification priority in simpler terms.” Every generated lesson cites exact source quotes. Open a citation to see the original file with line numbers and highlighted evidence. **Source coverage** shows the excerpts used. Lessons point out context that remains unknown.
