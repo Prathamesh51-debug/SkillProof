@@ -80,7 +80,7 @@ export function ImportPicker({
         >
           Try demo project
         </button>
-        <p>Explore a small Python project that routes support tickets.</p>
+        <p>A short Python project. No upload needed.</p>
       </div>
       <section className="source-choices" aria-label="Import your own source">
         <div className="source-choice">
@@ -99,7 +99,7 @@ export function ImportPicker({
             />
           </label>
           <p id={folderHint}>
-            Choose a folder to scan its files and subfolders.
+            Browse a folder, then choose which files to study.
           </p>
         </div>
         <div className="source-choice">
@@ -114,14 +114,24 @@ export function ImportPicker({
               onChange={(e) => void discover(e.target.files)}
             />
           </label>
-          <p id={filesHint}>Choose one or more files for a smaller lesson.</p>
+          <p id={filesHint}>Start with a few files you want to understand.</p>
         </div>
       </section>
       <p>
-        SkillProof skips dependency folders, generated files and common secret
-        filenames before reading contents. Nothing is preselected. Choose the
-        files you want to learn from, then read your selection.
+        You choose what to include. Nothing is preselected or read
+        automatically.
       </p>
+      <details className="import-guidance">
+        <summary>File limits and exclusions</summary>
+        <p>
+          Up to 100 files, 40,000 characters per file and 120,000 characters in
+          total.
+        </p>
+        <p>
+          Dependency folders, generated files and common secret filenames are
+          skipped. Source is read as text, never executed.
+        </p>
+      </details>
       <details>
         <summary>Advanced import options</summary>
         <label>

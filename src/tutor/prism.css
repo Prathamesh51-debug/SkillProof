@@ -10,17 +10,49 @@
   color: var(--ink);
 }
 .project-tutor .tutor-intro h1 {
-  font-size: clamp(36px, 4.5vw, 60px);
-  line-height: 1.08;
-  font-weight: 600;
-  max-width: 15ch;
+  font-size: clamp(36px, 4.2vw, 56px);
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  max-width: none;
+  text-wrap: balance;
   margin-bottom: 24px;
 }
 .tutor-intro-copy p {
-  font-size: 19px;
+  font-size: 20px;
   color: var(--muted);
-  line-height: 1.7;
+  line-height: 1.8;
   max-width: 46ch;
+}
+.project-tutor .panel > h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  margin-bottom: 20px;
+}
+.project-tutor .panel > p {
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+.project-tutor label {
+  font-weight: 500;
+  margin-block: 20px;
+}
+.project-tutor input:not([type="checkbox"]),
+.project-tutor textarea,
+.project-tutor select {
+  font-weight: 400;
+  line-height: 1.7;
+}
+.project-tutor .source-choice p {
+  line-height: 1.7;
+}
+.project-tutor .import-guidance {
+  margin-block: 16px;
+}
+.project-tutor .import-guidance p {
+  max-width: 58ch;
 }
 .prism-illustration {
   min-width: 0;
@@ -129,7 +161,7 @@ button.prism-motion {
   }
   .project-tutor .tutor-intro h1 {
     font-size: 38px;
-    max-width: 16ch;
+    max-width: none;
   }
   .tutor-intro-copy p {
     font-size: 18px;

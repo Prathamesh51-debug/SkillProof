@@ -1,11 +1,11 @@
 @import url("./theme.css");
 @import url("./workspace.css");
 :root {
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif;
   color: var(--ink);
   background: var(--canvas);
   font-synthesis: none;
-  line-height: 1.55;
+  line-height: 1.7;
   font-size: 17px;
 }
 * {

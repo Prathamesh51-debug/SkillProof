@@ -652,8 +652,8 @@ export function ProjectTutor() {
           <h1>Find a path through unfamiliar code.</h1>
           {!study && (
             <p>
-              Choose a demo or your source files. Start with a guided lesson,
-              then practise with questions about the code.
+              Understand how your project works, then practise explaining it in
+              your own words.
             </p>
           )}
         </div>
@@ -663,10 +663,7 @@ export function ProjectTutor() {
           <div className="tutor-steps">
             <section className="panel">
               <h2>Choose a project</h2>
-              <p>
-                Choose up to 100 source files, with 40,000 characters per file
-                and 120,000 total. The tutor reads the code as text.
-              </p>
+              <p>Explore a small example or bring your own code.</p>
               <ImportPicker
                 busy={busy}
                 onImport={importFiles}
