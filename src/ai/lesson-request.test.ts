@@ -1,12 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InferenceMode, InferenceSource } from "firebase/ai";
 import { projectTutorRequest } from "./firebase";
+import { makePayload, readQuestion, readAssessment } from "../tutor/model";
+import { readLesson } from "../tutor/lessons";
 
 const provider = vi.hoisted(() => ({
   initialize: vi.fn(async () => {}),
   generate: vi.fn(),
   models: [] as Array<{
     mode: unknown;
+    inCloudParams?: {
+      systemInstruction: string;
+      generationConfig: { responseMimeType: string; responseSchema: unknown };
+    };
     onDeviceParams?: { promptOptions: { responseConstraint: unknown } };
   }>,
 }));
@@ -109,11 +115,11 @@ describe("Firebase lesson adapter with inference fixtures", () => {
     expect(provider.generate.mock.calls[0]?.[0]).toContain(payload);
   });
 
-  it("sends the unchanged approved cloud payload and unwraps its JSON envelope", async () => {
+  it("sends the unchanged approved cloud payload and returns direct JSON", async () => {
     provider.generate.mockResolvedValue({
       response: {
         inferenceSource: InferenceSource.IN_CLOUD,
-        text: () => JSON.stringify({ json: raw }),
+        text: () => raw,
       },
     });
     const controller = new AbortController();
@@ -124,6 +130,147 @@ describe("Firebase lesson adapter with inference fixtures", () => {
     expect(provider.generate).toHaveBeenCalledExactlyOnceWith(payload, {
       signal: controller.signal,
     });
+  });
+
+  it.each(["lesson", "question", "assessment"] as const)(
+    "uses a direct typed cloud %s schema and preserves quoted and backslashed text",
+    async (operation) => {
+      const files = [
+        { path: "src/path.ts", text: 'const path = "C:\\temp\\queue";\n' },
+      ];
+      const quote = files[0]!.text.trim();
+      const question = {
+        outline: ["Paths"],
+        topic: "Paths",
+        question: 'What does "path" contain after C:\\temp?',
+        sourcePath: "src/path.ts",
+        quote,
+        hypothetical: false,
+      };
+      const feedback = {
+        feedback: 'It preserves "quotes" and C:\\temp\\queue.',
+        assessment: "supported" as const,
+        followUp: "Consider escaping.",
+      };
+      const generated =
+        operation === "lesson"
+          ? {
+              title: "A quoted path",
+              explanation: 'The path "C:\\temp\\queue" is a literal.',
+              evidence: [{ sourcePath: "src/path.ts", quote }],
+              unknowns: ['What happens to "C:\\temp\\queue" downstream?'],
+            }
+          : operation === "question"
+            ? question
+            : feedback;
+      const direct = JSON.stringify(generated);
+      const turns =
+        operation === "assessment"
+          ? [
+              {
+                question,
+                answer: "A literal path",
+                source: "ON_DEVICE" as const,
+                sourceStartUtf16: 0,
+              },
+            ]
+          : [];
+      const request = makePayload(
+        files,
+        {
+          goal: "Read paths",
+          count: 2,
+          difficulty: "beginner",
+          styles: "Explain",
+        },
+        turns,
+        operation,
+        "A literal path",
+        "cloud",
+      );
+      provider.generate.mockResolvedValue({
+        response: {
+          inferenceSource: InferenceSource.IN_CLOUD,
+          text: () => direct,
+        },
+      });
+      const result = await projectTutorRequest(
+        request,
+        "cloud",
+        new AbortController().signal,
+        () => {},
+      );
+      expect(result.raw).toBe(direct);
+      if (operation === "lesson")
+        expect(readLesson(result.raw, files, request)).toMatchObject(generated);
+      else if (operation === "question")
+        expect(readQuestion(result.raw, files)).toEqual(generated);
+      else expect(readAssessment(result.raw)).toEqual(generated);
+      const model = provider.models.findLast((model) =>
+        model.inCloudParams?.systemInstruction.startsWith(
+          "You are a project-grounded",
+        ),
+      );
+      const schema = JSON.parse(
+        JSON.stringify(model?.inCloudParams?.generationConfig.responseSchema),
+      );
+      expect(model?.mode).toBe(InferenceMode.ONLY_IN_CLOUD);
+      expect(model?.inCloudParams?.generationConfig.responseMimeType).toBe(
+        "application/json",
+      );
+      expect(schema).toMatchObject({
+        type: "object",
+        required: Object.keys(generated),
+      });
+      expect(Object.keys(schema.properties)).toEqual(Object.keys(generated));
+      if (operation === "lesson")
+        expect(schema.properties.evidence).toMatchObject({
+          type: "array",
+          minItems: 1,
+          maxItems: 6,
+          items: {
+            type: "object",
+            properties: {
+              sourcePath: { type: "string" },
+              quote: { type: "string" },
+            },
+          },
+        });
+      if (operation === "question")
+        expect(schema.properties.hypothetical.type).toBe("boolean");
+      if (operation === "assessment")
+        expect(schema.properties.assessment.enum).toEqual([
+          "supported",
+          "partial",
+          "needs-practice",
+          "uncertain",
+        ]);
+      expect(model?.inCloudParams?.systemInstruction).toContain(
+        "as a JSON object directly",
+      );
+      expect(provider.generate).toHaveBeenCalledExactlyOnceWith(request, {
+        signal: expect.any(AbortSignal),
+      });
+    },
+  );
+
+  it("rejects malformed cloud lesson JSON through the strict lesson validator without exposing its contents", async () => {
+    const malformed = '{"title":"PRIVATE\\"BROKEN"';
+    provider.generate.mockResolvedValue({
+      response: {
+        inferenceSource: InferenceSource.IN_CLOUD,
+        text: () => malformed,
+      },
+    });
+    const result = await projectTutorRequest(
+      payload,
+      "cloud",
+      new AbortController().signal,
+      () => {},
+    );
+    expect(() => readLesson(result.raw, [], payload)).toThrow(
+      "The AI response was not valid JSON. Try again.",
+    );
   });
 
   it("stops a stale device lesson before sending excerpts to inference", async () => {
@@ -149,7 +296,7 @@ describe("Firebase lesson adapter with inference fixtures", () => {
       return {
         response: {
           inferenceSource: InferenceSource.IN_CLOUD,
-          text: () => JSON.stringify({ json: raw }),
+          text: () => raw,
         },
       };
     });

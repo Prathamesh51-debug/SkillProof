@@ -69,7 +69,11 @@ test("cloud lessons send the exact current preview and discard a cancelled resul
       url.pathname.endsWith(":generateContent") &&
       request.method() === "POST"
     ) {
-      sent.push(request.postDataJSON().contents[0].parts[0].text);
+      const wire = request.postDataJSON();
+      expect(
+        Object.keys(wire.generationConfig.responseSchema.properties),
+      ).toEqual(["title", "explanation", "evidence", "unknowns"]);
+      sent.push(wire.contents[0].parts[0].text);
       if (sent.length === 1) await held;
       return route.fulfill({
         json: {
@@ -80,14 +84,12 @@ test("cloud lessons send the exact current preview and discard a cancelled resul
                 parts: [
                   {
                     text: JSON.stringify({
-                      json: JSON.stringify({
-                        title: lessonTitle,
-                        explanation: "The function returns the next field.",
-                        evidence: [
-                          { sourcePath: "graph.py", quote: lessonQuote },
-                        ],
-                        unknowns: ["The caller was not provided."],
-                      }),
+                      title: lessonTitle,
+                      explanation: "The function returns the next field.",
+                      evidence: [
+                        { sourcePath: "graph.py", quote: lessonQuote },
+                      ],
+                      unknowns: ["The caller was not provided."],
                     }),
                   },
                 ],
@@ -259,12 +261,9 @@ test("mixed tutoring modes retain separate question and assessment provenance", 
                 parts: [
                   {
                     text: JSON.stringify({
-                      json: JSON.stringify({
-                        feedback:
-                          "The explanation follows the selected source.",
-                        assessment: "supported",
-                        followUp: "Consider missing keys.",
-                      }),
+                      feedback: "The explanation follows the selected source.",
+                      assessment: "supported",
+                      followUp: "Consider missing keys.",
                     }),
                   },
                 ],
@@ -357,14 +356,12 @@ test("cloud tutor requires approval of current source and discards a revoked res
                 parts: [
                   {
                     text: JSON.stringify({
-                      json: JSON.stringify({
-                        outline: ["Routing"],
-                        topic: "Routing",
-                        question: "What does route return?",
-                        sourcePath: "graph.py",
-                        quote: "return state['next']",
-                        hypothetical: false,
-                      }),
+                      outline: ["Routing"],
+                      topic: "Routing",
+                      question: "What does route return?",
+                      sourcePath: "graph.py",
+                      quote: "return state['next']",
+                      hypothetical: false,
                     }),
                   },
                 ],

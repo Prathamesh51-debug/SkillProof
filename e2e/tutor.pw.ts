@@ -663,7 +663,9 @@ test("protects unsaved tutor answers on route changes, refresh and local session
   await expect(page).toHaveURL(/#\/settings$/);
   expect(unexpectedDialog).toBe(false);
   await page.getByRole("link", { name: "Learn my code", exact: true }).click();
-  await openSection(page, "Saved project sessions");
+  await expect(
+    page.getByRole("button", { name: /Resume My project/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: /Resume My project/ }).click();
   await openSection(page, "Saved project sessions");
   await page

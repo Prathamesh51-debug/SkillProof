@@ -23,3 +23,18 @@ describe("model JSON control characters", () => {
       expect(() => parseModelJson(input)).toThrow();
   });
 });
+
+it("does not disclose model text when malformed JSON is rejected", () => {
+  const marker = "PRIVATE";
+  let failure: unknown;
+  try {
+    parseModelJson(marker);
+  } catch (error) {
+    failure = error;
+  }
+  expect(failure).toBeInstanceOf(Error);
+  expect((failure as Error).message).toBe(
+    "The AI response was not valid JSON. Try again.",
+  );
+  expect((failure as Error).message).not.toContain(marker);
+});
