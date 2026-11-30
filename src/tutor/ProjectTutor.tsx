@@ -33,6 +33,7 @@ import {
 } from "./LessonWorkspace";
 import { MAX_SAVED_LESSONS, readLesson, type TeachingStage } from "./lessons";
 import { SourceSelection } from "./SourceSelection";
+import { PrismScene } from "./PrismScene";
 import { TutorRecovery } from "./TutorRecovery";
 
 const defaults: TutorConfig = {
@@ -645,14 +646,17 @@ export function ProjectTutor() {
   );
   return (
     <section className="page project-tutor">
-      <header className="tutor-intro">
-        <h1>Learn from your project</h1>
-        {!study && (
-          <p>
-            Choose a demo or your source files. Start with a guided lesson, then
-            practise with questions about the code.
-          </p>
-        )}
+      <header className={`tutor-intro${study ? " tutor-intro-active" : ""}`}>
+        {!study && <PrismScene />}
+        <div className="tutor-intro-copy">
+          <h1>Find a path through unfamiliar code.</h1>
+          {!study && (
+            <p>
+              Choose a demo or your source files. Start with a guided lesson,
+              then practise with questions about the code.
+            </p>
+          )}
+        </div>
       </header>
       {!study ? (
         <>

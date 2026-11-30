@@ -39,7 +39,10 @@ test("appearance still works when local storage is unavailable", async ({
     page.getByRole("button", { name: "Use light mode" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Learn from your project", exact: true }),
+    page.getByRole("heading", {
+      name: "Find a path through unfamiliar code.",
+      exact: true,
+    }),
   ).toBeVisible();
 });
 

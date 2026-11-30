@@ -1,0 +1,121 @@
+.project-tutor .tutor-intro {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 80px);
+  margin: 0 0 42px;
+  padding: 24px 0 36px;
+  border-bottom: 1px solid var(--line);
+  max-width: none;
+  color: var(--ink);
+}
+.project-tutor .tutor-intro h1 {
+  font-size: clamp(36px, 4.5vw, 60px);
+  line-height: 1.08;
+  font-weight: 600;
+  max-width: 15ch;
+  margin-bottom: 24px;
+}
+.tutor-intro-copy p {
+  font-size: 19px;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 46ch;
+}
+.prism-illustration {
+  min-width: 0;
+  text-align: center;
+  perspective: 850px;
+}
+.prism-illustration svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  margin: auto;
+  overflow: visible;
+}
+.prism-rays path {
+  fill: none;
+  stroke: var(--prism-ray);
+  stroke-width: 1.5;
+}
+.prism-object {
+  transform-origin: 50% 50%;
+  animation: prism-turn 18s ease-in-out infinite alternate;
+}
+.prism-face-a {
+  fill: var(--prism-front);
+}
+.prism-face-b {
+  fill: var(--prism-side);
+}
+.prism-face-c {
+  fill: var(--prism-base);
+}
+.prism-object polygon {
+  stroke: var(--prism-line);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.prism-edges {
+  fill: none;
+  stroke: var(--prism-line);
+  stroke-width: 1;
+}
+.prism-paused .prism-object {
+  animation-play-state: paused;
+}
+button.prism-motion {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+@keyframes prism-turn {
+  from {
+    transform: rotateY(-12deg) rotateZ(-4deg);
+  }
+  to {
+    transform: rotateY(12deg) rotateZ(4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prism-object {
+    animation: none;
+  }
+  .prism-playing .prism-object {
+    animation: prism-turn 18s ease-in-out infinite alternate;
+  }
+}
+.project-tutor .tutor-intro.tutor-intro-active {
+  display: block;
+  padding: 0 0 20px;
+  margin-bottom: 24px;
+}
+.project-tutor .tutor-intro-active h1 {
+  font-size: 32px;
+  max-width: none;
+  margin-bottom: 0;
+}
+@media (max-width: 680px) {
+  .project-tutor .tutor-intro {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-top: 0;
+    margin-bottom: 28px;
+  }
+  .prism-illustration svg {
+    max-width: 260px;
+  }
+  .project-tutor .tutor-intro h1 {
+    font-size: 38px;
+    max-width: 16ch;
+  }
+  .tutor-intro-copy p {
+    font-size: 18px;
+  }
+}

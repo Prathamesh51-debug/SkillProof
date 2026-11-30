@@ -3,7 +3,10 @@ import { test, expect } from "playwright/test";
 test("first visit opens the own-code learning journey", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Learn from your project", exact: true }),
+    page.getByRole("heading", {
+      name: "Find a path through unfamiliar code.",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Learn my code", exact: true }),
