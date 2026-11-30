@@ -89,3 +89,51 @@ test("groups nested source paths and fits long names on a narrow screen", async 
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
 });
+
+test("small Python folders skip empty package markers before reading source", async ({
+  page,
+}) => {
+  await page.goto("/#/tutor");
+  await expect(page.getByLabel("Choose project folder")).toBeVisible();
+  await page.evaluate(() => {
+    const original = File.prototype.text;
+    const state = window as typeof window & { importedNames: string[] };
+    state.importedNames = [];
+    File.prototype.text = function () {
+      state.importedNames.push(this.name);
+      return original.call(this);
+    };
+    const transfer = new DataTransfer();
+    for (const [name, contents] of [
+      ["__init__.py", ""],
+      ["routes.py", "def choose_route():\n    return 'verify'\n"],
+    ]) {
+      const file = new File([contents!], name!);
+      Object.defineProperty(file, "webkitRelativePath", {
+        value: "repo/src/" + name,
+      });
+      transfer.items.add(file);
+    }
+    const input = document.querySelector<HTMLInputElement>(
+      "input[webkitdirectory]",
+    )!;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(
+    page.getByRole("checkbox", { name: "repo/src/routes.py", exact: true }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "repo/src/__init__.py", exact: true }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as typeof window & { importedNames: string[] }).importedNames,
+    ),
+  ).toEqual(["routes.py"]);
+  await page
+    .getByRole("button", { name: "Create learning session", exact: true })
+    .click();
+  await expect(page.getByText(/Learning session saved/)).toBeVisible();
+});

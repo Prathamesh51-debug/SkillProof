@@ -4,6 +4,7 @@ export type Exclusion =
   | "private"
   | "unsupported"
   | "oversized"
+  | "empty"
   | "invalid"
   | "custom";
 export interface FileMetadata {
@@ -107,6 +108,7 @@ export function scanFiles<T extends FileMetadata>(
     private: 0,
     unsupported: 0,
     oversized: 0,
+    empty: 0,
     invalid: 0,
     custom: 0,
   };
@@ -114,7 +116,11 @@ export function scanFiles<T extends FileMetadata>(
   for (const file of files) {
     const reason =
       exclusionReason(pathOf(file), extraFolders) ??
-      (file.size > 160000 ? "oversized" : undefined);
+      (file.size === 0
+        ? "empty"
+        : file.size > 160000
+          ? "oversized"
+          : undefined);
     if (reason) excluded[reason]++;
     else candidates.push(file);
   }

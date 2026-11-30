@@ -246,6 +246,39 @@ describe("project tutor recovery", () => {
     }
   });
 
+  it("rejects restored question offsets that split UTF-16 characters and preserves existing sessions", async () => {
+    const saved = study();
+    await storage.saveStudy(saved, undefined);
+    for (const [quote, start] of [
+      ["\uD83D", 0],
+      ["\uDEA6", 1],
+    ] as const) {
+      const invalid = study();
+      invalid.files[0]!.text = "🚦 route";
+      invalid.turns[0]!.question.quote = quote;
+      invalid.turns[0]!.sourceStartUtf16 = start;
+      await expect(restoreTutorBackup(backup([invalid]))).rejects.toThrow();
+      expect((await storage.listStudies()).map((record) => record.id)).toEqual([
+        saved.id,
+      ]);
+    }
+    const legacyInvalid = study();
+    legacyInvalid.files[0]!.text = "🚦 route";
+    legacyInvalid.turns[0]!.question.quote = "\uD83D";
+    delete legacyInvalid.turns[0]!.sourceStartUtf16;
+    await expect(restoreTutorBackup(backup([legacyInvalid]))).rejects.toThrow();
+    expect((await storage.listStudies()).map((record) => record.id)).toEqual([
+      saved.id,
+    ]);
+    const valid = study();
+    valid.files[0]!.text = "🚦 route";
+    valid.turns[0]!.question.quote = "🚦";
+    valid.turns[0]!.sourceStartUtf16 = 0;
+    const [restored] = await restoreTutorBackup(backup([valid]));
+    expect(restored?.turns[0]?.question.quote).toBe("🚦");
+    expect(restored?.turns[0]?.sourceStartUtf16).toBe(0);
+  });
+
   it("rejects question histories beyond the configured count and unsafe versions", async () => {
     const excessive = study();
     excessive.config.count = 1;

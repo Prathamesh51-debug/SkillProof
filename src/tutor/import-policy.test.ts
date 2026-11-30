@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { exclusionReason, scanFiles, recommendFiles } from "./import-policy";
 describe("large project metadata scan", () => {
+  it("skips empty package markers before source selection and text reads", () => {
+    const result = scanFiles([
+      {
+        name: "__init__.py",
+        webkitRelativePath: "repo/src/__init__.py",
+        size: 0,
+      },
+      { name: "routes.py", webkitRelativePath: "repo/src/routes.py", size: 40 },
+    ]);
+    expect(result.candidates.map((file) => file.name)).toEqual(["routes.py"]);
+    expect(result.excluded).toMatchObject({ empty: 1 });
+  });
   it("excludes embedded credential names without rejecting tokenizer source", () => {
     for (const path of [
       "app/firebase-service-account.json",

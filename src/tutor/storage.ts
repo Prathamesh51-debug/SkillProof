@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import { validateLessonEvidence } from "./lessons";
+import { isExactSourceQuote } from "./context";
 import { readQuestion, studySchema, validateFiles, type Study } from "./model";
 const db = new Dexie("skillproof-project-tutor-v1");
 db.version(1).stores({ studies: "id,updatedAt" });
@@ -19,18 +20,15 @@ export function validateStoredStudy(input: unknown): Study {
     throw new Error("Invalid learning session history.");
   for (const turn of study.turns) {
     readQuestion(JSON.stringify(turn.question), study.files);
-    if (turn.sourceStartUtf16 !== undefined) {
-      const file = study.files.find(
-        (file) => file.path === turn.question.sourcePath,
-      )!;
-      if (
-        file.text.slice(
-          turn.sourceStartUtf16,
-          turn.sourceStartUtf16 + turn.question.quote.length,
-        ) !== turn.question.quote
-      )
-        throw new Error("The saved source location does not match its quote.");
-    }
+    const file = study.files.find(
+      (file) => file.path === turn.question.sourcePath,
+    )!;
+    const offset =
+      turn.sourceStartUtf16 ?? file.text.indexOf(turn.question.quote);
+    if (!isExactSourceQuote(file.text, turn.question.quote, offset))
+      throw new Error(
+        "The saved source location does not match its exact UTF-16 quote.",
+      );
   }
   for (const { lesson } of study.lessons ?? [])
     validateLessonEvidence(lesson, study.files);
