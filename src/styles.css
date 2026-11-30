@@ -1,16 +1,12 @@
+@import url("./theme.css");
 @import url("./workspace.css");
 :root {
   font-family: "Segoe UI", Arial, sans-serif;
-  color: #182844;
-  background: #f6f8fc;
+  color: var(--ink);
+  background: var(--canvas);
   font-synthesis: none;
   line-height: 1.55;
   font-size: 17px;
-  --blue: #214fcb;
-  --ink: #182844;
-  --muted: #53637b;
-  --line: #dbe2ef;
-  --green: #16714b;
 }
 * {
   box-sizing: border-box;
@@ -28,8 +24,8 @@ button,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #bdc9df;
-  background: #fff;
+  border: 1px solid var(--control-line);
+  background: var(--surface);
   color: var(--ink);
   border-radius: 7px;
   padding: 10px 16px;
@@ -42,20 +38,20 @@ button,
 button:hover,
 .button:hover {
   border-color: var(--blue);
-  background: #eef3ff;
+  background: var(--surface-accent);
 }
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 .primary {
-  background: var(--blue);
-  color: white;
+  background: var(--button-primary);
+  color: var(--on-primary);
   border-color: var(--blue);
 }
 .primary:hover {
-  background: #193fa8;
-  color: white;
+  background: var(--button-hover);
+  color: var(--on-primary);
 }
 a {
   color: var(--blue);
@@ -65,8 +61,9 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
+select:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #d58a26;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 h1,
@@ -100,9 +97,9 @@ pre {
 }
 input,
 textarea {
-  border: 1px solid #bac7dc;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   padding: 11px;
   max-width: 100%;
@@ -143,7 +140,7 @@ legend {
   position: fixed;
   top: -100px;
   left: 12px;
-  background: white;
+  background: var(--surface);
   z-index: 20;
   padding: 12px;
 }
@@ -156,7 +153,7 @@ legend {
   display: flex;
   align-items: center;
   gap: 56px;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .brand {
@@ -175,7 +172,7 @@ legend {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  color: white;
+  color: var(--on-primary);
   background: var(--blue);
   font-size: 34px;
   line-height: 1;
@@ -218,11 +215,11 @@ legend {
   width: 7px;
   height: 7px;
   display: inline-block;
-  background: #2a9062;
+  background: var(--green);
   border-radius: 50%;
 }
 .muted-dot {
-  background: #c86a18;
+  background: var(--warning);
 }
 .library-intro {
   max-width: 1440px;
@@ -264,7 +261,7 @@ legend {
 }
 .bracket {
   font-family: Consolas, monospace;
-  color: #b7c7ef;
+  color: var(--bracket);
   font-size: 190px;
   line-height: 1;
   font-weight: 200;
@@ -289,8 +286,8 @@ legend {
   top: 2px;
   width: 24px;
   height: 24px;
-  background: #e4ebfb;
-  color: #214fcb;
+  background: var(--surface-accent);
+  color: var(--blue);
   border-radius: 50%;
   text-align: center;
   font-size: 14px;
@@ -332,8 +329,8 @@ legend {
   gap: 24px;
 }
 .project-tile {
-  border: 1px solid #d5dfee;
-  background: white;
+  border: 1px solid var(--line);
+  background: var(--surface);
   border-radius: 12px;
   overflow: hidden;
   display: flex;
@@ -346,13 +343,13 @@ legend {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #e8efff;
+  background: var(--art-blue);
 }
 .tile-1 .tile-illustration {
-  background: #eaf3ef;
+  background: var(--art-green);
 }
 .tile-2 .tile-illustration {
-  background: #fff0db;
+  background: var(--art-gold);
 }
 .small-code {
   position: absolute;
@@ -360,7 +357,7 @@ legend {
   bottom: 14px;
   font-family: Consolas, monospace;
   font-size: 16px;
-  color: #3b5280;
+  color: var(--art-ink);
 }
 .cart-shape {
   font-size: 95px;
@@ -438,8 +435,8 @@ legend {
 }
 .pill {
   font-size: 13px;
-  background: #f1f4f9;
-  color: #52647f;
+  background: var(--surface-soft);
+  color: var(--muted);
   border-radius: 4px;
   padding: 4px 7px;
 }
@@ -454,8 +451,8 @@ legend {
   display: grid;
   grid-template-columns: 1fr 1.2fr;
   column-gap: 60px;
-  background: #edf2fc;
-  border-left: 4px solid #6e8bcd;
+  background: var(--surface-accent);
+  border-left: 4px solid var(--blue);
 }
 .promise h2 {
   font-size: 28px;
@@ -489,7 +486,7 @@ legend {
   color: var(--muted);
 }
 .panel {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 25px;
@@ -510,24 +507,24 @@ legend {
 }
 .notice {
   padding: 14px 18px;
-  border-left: 3px solid #4875d3;
-  background: #eaf0fc;
+  border-left: 3px solid var(--blue);
+  background: var(--surface-accent);
   max-width: 100%;
   margin: 16px 0;
   overflow-wrap: anywhere;
 }
 .notice.error {
-  background: #fff0ed;
-  border-color: #b74935;
+  background: var(--danger-bg);
+  border-color: var(--danger);
 }
 .empty {
   padding: 50px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
 .progress-project {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 30px;
@@ -576,7 +573,7 @@ footer {
   border-top: 1px solid var(--line);
   font-size: 14px;
   color: var(--muted);
-  background: white;
+  background: var(--surface);
 }
 footer > span {
   font-weight: bold;
@@ -587,8 +584,8 @@ footer p {
   margin: 0;
 }
 .danger {
-  color: #a13024;
-  border-color: #c7786e;
+  color: var(--danger);
+  border-color: var(--danger-line);
 }
 .text-button {
   border: 0;
@@ -723,5 +720,56 @@ footer p {
   footer p {
     order: 3;
     width: 100%;
+  }
+}
+
+/* Keep appearance controls reachable without crowding the learning navigation. */
+.header {
+  gap: clamp(16px, 2.2vw, 32px);
+}
+.header nav {
+  gap: clamp(16px, 2vw, 28px);
+}
+.theme-toggle {
+  flex-shrink: 0;
+  font-size: 14px;
+  padding: 9px 12px;
+}
+.theme-toggle svg {
+  flex-shrink: 0;
+}
+input,
+textarea,
+select {
+  accent-color: var(--blue);
+}
+@media (max-width: 1150px) {
+  .connection {
+    display: none;
+  }
+  .theme-toggle {
+    margin-left: auto;
+  }
+}
+@media (max-width: 900px) {
+  .header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 14px 0;
+    row-gap: 12px;
+  }
+  .header nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 15px;
+  }
+  .header nav a {
+    padding: 10px 0 14px;
+  }
+  .theme-toggle {
+    margin-left: auto;
   }
 }

@@ -25,6 +25,7 @@ test("reloads offline, runs real code and restores a backup", async ({
       );
   });
   await page.getByRole("button", { name: "Start The room scheduler" }).click();
+  await page.getByRole("button", { name: "Use dark mode" }).click();
   await page
     .getByLabel("Your JavaScript")
     .fill(
@@ -36,6 +37,7 @@ test("reloads offline, runs real code and restores a backup", async ({
   ).toBeVisible();
   await context.setOffline(true);
   await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(
     page.getByRole("heading", { name: "The room scheduler", exact: true }),
     failures.join("\n"),

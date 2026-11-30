@@ -1,8 +1,6 @@
 .project-tutor {
   max-width: 1180px;
   margin: auto;
-  --tutor-surface: #f0f4fc;
-  --tutor-accent: #214fcb;
 }
 .project-tutor .panel {
   margin: 24px 0;
@@ -32,7 +30,7 @@
   max-height: 350px;
   overflow: auto;
   padding: 16px;
-  background: #eef2fb;
+  background: var(--surface-soft);
   font-size: 15px;
   line-height: 1.75;
 }
@@ -51,11 +49,11 @@
   overflow-wrap: anywhere;
 }
 .project-tutor select {
-  border: 1px solid #bdc9df;
+  border: 1px solid var(--control-line);
   border-radius: 8px;
   padding: 12px;
-  background: white;
-  color: #173155;
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
 }
 
@@ -80,7 +78,7 @@
 .lesson-stage-list button[aria-pressed="true"] {
   color: var(--blue);
   border-color: var(--blue);
-  background: #eaf0ff;
+  background: var(--surface-accent);
 }
 .tutor-layout {
   display: grid;
@@ -142,7 +140,7 @@
   overflow-wrap: anywhere;
 }
 .source-file {
-  border-top: 1px solid #e5eaf3;
+  border-top: 1px solid var(--line);
   padding: 10px 0;
   overflow-wrap: anywhere;
 }
@@ -211,7 +209,7 @@
   min-width: 0;
 }
 .source-line-number {
-  color: #556580;
+  color: var(--muted);
   width: 4ch;
   flex: 0 0 4ch;
   user-select: none;
@@ -219,8 +217,8 @@
   text-align: right;
 }
 .source-line-highlight {
-  background: #fff0ae;
-  color: inherit;
+  background: var(--highlight);
+  color: var(--highlight-ink);
 }
 .source-line-code {
   min-width: 0;
@@ -254,5 +252,101 @@
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+}
+
+/* The lesson is the primary reading surface; source and settings stay secondary. */
+.project-tutor {
+  padding-top: clamp(32px, 4vw, 56px);
+}
+.tutor-intro {
+  max-width: 78ch;
+  margin-bottom: 26px;
+}
+.tutor-intro h1 {
+  margin-bottom: 18px;
+  color: var(--ink);
+}
+.tutor-intro p {
+  max-width: 60ch;
+}
+.project-tutor .panel {
+  border-radius: 14px;
+}
+.tutor-steps > .panel {
+  margin-top: 0;
+}
+.tutor-steps h2 {
+  font-size: 23px;
+  margin-bottom: 16px;
+}
+.source-demo {
+  padding: 18px 20px;
+  margin: 24px 0;
+  border-radius: 10px;
+  background: var(--surface-accent);
+}
+.source-demo p {
+  color: var(--muted);
+  font-size: 16px;
+  margin: 8px 0 0;
+}
+.source-choice {
+  border-radius: 10px;
+  background: var(--surface);
+}
+.project-tutor .source-choice input[type="file"] {
+  border: 0;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.tutor-tabs {
+  gap: 0;
+  margin-bottom: 28px;
+}
+.project-tutor .tutor-tabs button {
+  margin: 0;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  color: var(--muted);
+  background: transparent;
+}
+.project-tutor .tutor-tabs button[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--surface-accent);
+  border-bottom: 3px solid var(--blue);
+}
+.tutor-primary > h2 {
+  font-size: 26px;
+}
+.lesson-stage-list button {
+  font-size: 15px;
+  font-weight: 600;
+}
+.lesson-reader h3 {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+.lesson-explanation,
+.lesson-reader > p {
+  font-size: 18px;
+}
+.lesson-evidence {
+  padding: 4px 0 4px 20px;
+}
+.project-tutor .lesson-evidence pre {
+  border-radius: 8px;
+}
+.tutor-secondary summary {
+  color: var(--ink);
+}
+@media (max-width: 600px) {
+  .source-demo {
+    padding: 14px;
+  }
+  .tutor-steps h2,
+  .lesson-reader h3 {
+    font-size: 22px;
   }
 }

@@ -6,6 +6,7 @@ import { download, learningReport } from "./report";
 import { Workspace } from "./Workspace";
 import { Configuration } from "./ai/Configuration";
 import { ProjectTutor } from "./tutor/ProjectTutor";
+import { ThemeToggle } from "./ThemeToggle";
 
 function useRoute() {
   const [route, setRoute] = useState(location.hash.slice(2) || "tutor");
@@ -148,6 +149,7 @@ export function App() {
               : "Saved on this device"
             : "Offline · keep practising"}
         </span>
+        <ThemeToggle />
       </header>
       <main id="main" tabIndex={-1}>
         {error && (

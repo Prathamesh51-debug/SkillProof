@@ -97,6 +97,11 @@ test("learns from exact source lines before practice and resumes saved stages", 
     path: "test-results/guided-lesson-desktop.png",
     fullPage: true,
   });
+  await page.getByRole("button", { name: "Use dark mode" }).click();
+  await page.screenshot({
+    path: "test-results/guided-lesson-dark-desktop.png",
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
