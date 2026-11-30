@@ -1,4 +1,52 @@
+import { readVisibleSources } from "./import-helpers";
 import { expect, test } from "playwright/test";
+
+test("folder discovery selects and reads nothing until the learner chooses", async ({
+  page,
+}) => {
+  await page.goto("/#/tutor");
+  await page.getByLabel("Choose source files").setInputFiles([
+    {
+      name: "one.py",
+      mimeType: "text/plain",
+      buffer: Buffer.from("print('one')"),
+    },
+    {
+      name: "two.py",
+      mimeType: "text/plain",
+      buffer: Buffer.from("print('two')"),
+    },
+  ]);
+  const selection = page.getByRole("region", {
+    name: "Source selection before reading",
+  });
+  await expect(selection).toBeVisible();
+  await expect(selection.locator('input[type="checkbox"]:checked')).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(/source files read\./)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: "Read selected source files",
+      exact: true,
+    }),
+  ).toBeDisabled();
+  await selection.getByRole("checkbox", { name: /^one.py/ }).check();
+  await page
+    .getByRole("button", { name: "Read selected source files", exact: true })
+    .click();
+  await expect(page.getByText(/1 source files read\./)).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "one.py", exact: true }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "two.py", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Create learning session", exact: true })
+    .click();
+  await expect(page.getByText(/Learning session saved/)).toBeVisible();
+});
 
 test("opens a learning session from the bundled demo without a file picker", async ({
   page,
@@ -70,6 +118,7 @@ test("groups nested source paths and fits long names on a narrow screen", async 
     { fileName, path },
   );
 
+  await readVisibleSources(page);
   const workflows = page.getByRole("group", { name: folder, exact: true });
   const included = workflows.getByRole("checkbox", { name: path, exact: true });
   await expect(included).toBeChecked();
@@ -120,6 +169,7 @@ test("small Python folders skip empty package markers before reading source", as
     input.files = transfer.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
+  await readVisibleSources(page);
   await expect(
     page.getByRole("checkbox", { name: "repo/src/routes.py", exact: true }),
   ).toBeChecked();

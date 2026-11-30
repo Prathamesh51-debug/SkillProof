@@ -1,6 +1,12 @@
-import { useId, useRef, useState, type InputHTMLAttributes } from "react";
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+} from "react";
 import { demoSource } from "./demo-source";
-import { pathOf, recommendFiles, scanFiles } from "./import-policy";
+import { pathOf, scanFiles } from "./import-policy";
 
 export function ImportPicker({
   busy,
@@ -27,7 +33,7 @@ export function ImportPicker({
     setSelected(next);
   }
 
-  const scan = scanFiles(raw, extra.split(","));
+  const scan = useMemo(() => scanFiles(raw, extra.split(",")), [raw, extra]);
   const matches = scan.candidates.filter((f) =>
     pathOf(f).toLowerCase().includes(query.toLowerCase()),
   );
@@ -44,23 +50,11 @@ export function ImportPicker({
     if (!list) return;
     onScan();
     const files = Array.from(list);
-    const result = scanFiles(files, extra.split(","));
     setRaw(files);
     setQuery("");
     setPage(0);
-    const recommended = recommendFiles(result.candidates);
-    setSelected(recommended.map(pathOf));
-    const small =
-      result.candidates.length > 0 &&
-      result.candidates.length <= 100 &&
-      result.candidates.every((f) => f.size <= 40000) &&
-      result.candidates.reduce((n, f) => n + f.size, 0) <= 120000;
-    setStaged(!small);
-    if (small)
-      await onImport(
-        result.candidates,
-        `${result.total} discovered. ${result.total - result.candidates.length} excluded before reading.`,
-      );
+    setSelected([]);
+    setStaged(true);
   }
 
   async function importDemo() {
@@ -125,8 +119,8 @@ export function ImportPicker({
       </section>
       <p>
         SkillProof skips dependency folders, generated files and common secret
-        filenames before reading contents. Large folders let you narrow the
-        selection first.
+        filenames before reading contents. Nothing is preselected. Choose the
+        files you want to learn from, then read your selection.
       </p>
       <details>
         <summary>Advanced import options</summary>
@@ -152,9 +146,9 @@ export function ImportPicker({
         <section aria-label="Source selection before reading">
           <h3>Choose the source to read</h3>
           <p>
-            The recommendation picks a subset of eligible files, prioritising
-            source folders. File names and sizes guide the selection. Only the
-            files you confirm are read.
+            Nothing is selected or read automatically. Check individual files,
+            or use Select visible files to choose the current page. Only the
+            files you confirm are read. You can study another selection later.
           </p>
           <p>
             {picked.length} selected · {bytes.toLocaleString()} bytes. The
@@ -162,14 +156,15 @@ export function ImportPicker({
             reading. Text limits are 40,000 characters per file and 120,000
             total.
           </p>
-          <button
-            disabled={busy}
-            onClick={() =>
-              changeSelection(recommendFiles(scan.candidates).map(pathOf))
-            }
-          >
-            Recommend source selection
-          </button>
+          {!picked.length && (
+            <p role="status">Choose at least one file below to continue.</p>
+          )}
+          {(picked.length > 100 || bytes > 480000) && (
+            <p role="alert">
+              Your selection exceeds the read limit. Uncheck files before
+              continuing; nothing has been read.
+            </p>
+          )}
           <button disabled={busy} onClick={() => changeSelection([])}>
             Clear source selection
           </button>

@@ -1,3 +1,4 @@
+import { readVisibleSources } from "./import-helpers";
 import { test, expect, type Page } from "playwright/test";
 
 const lessonSource = "def route(state):\n    return state['next']\n";
@@ -10,6 +11,7 @@ async function openCloudLesson(page: Page) {
     mimeType: "text/plain",
     buffer: Buffer.from(lessonSource),
   });
+  await readVisibleSources(page);
   await page.getByRole("button", { name: "Create learning session" }).click();
   await page.getByLabel("AI mode").selectOption("cloud");
   await page.getByRole("button", { name: "Generate lesson" }).click();
@@ -181,6 +183,7 @@ test("a cross-tab edit blocks stale tutor dispatch and private-record export", a
     mimeType: "text/plain",
     buffer: Buffer.from("def route(state):\n    return state['next']\n"),
   });
+  await readVisibleSources(page);
   await page
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();
@@ -281,6 +284,7 @@ test("mixed tutoring modes retain separate question and assessment provenance", 
     mimeType: "text/plain",
     buffer: Buffer.from("def route(state):\n    return state['next']\n"),
   });
+  await readVisibleSources(page);
   await page
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();
@@ -380,6 +384,7 @@ test("cloud tutor requires approval of current source and discards a revoked res
     mimeType: "text/plain",
     buffer: Buffer.from("def route(state):\n    return state['next']\n"),
   });
+  await readVisibleSources(page);
   await page
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();

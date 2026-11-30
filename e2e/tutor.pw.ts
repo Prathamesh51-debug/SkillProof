@@ -1,3 +1,4 @@
+import { readVisibleSources } from "./import-helpers";
 import { test, expect, type Page } from "playwright/test";
 
 async function openSection(page: Page, name: string) {
@@ -60,6 +61,7 @@ test("learns from exact source lines before practice and resumes saved stages", 
     mimeType: "text/plain",
     buffer: Buffer.from(source),
   });
+  await readVisibleSources(page);
   await page.getByRole("button", { name: "Create learning session" }).click();
   await expect(
     page.getByRole("button", { name: "Learn", exact: true }),
@@ -181,6 +183,7 @@ test("restoring a tutor backup resets the mounted session and refreshes saved se
     mimeType: "text/plain",
     buffer: Buffer.from("def route(state):\n    return state['next']\n"),
   });
+  await readVisibleSources(page);
   await page.getByLabel("Project name").fill("Backed up project");
   await page
     .getByRole("button", { name: "Create learning session", exact: true })
@@ -281,6 +284,16 @@ test("filters 13,299 project files before reading source contents", async ({
     input.files = transfer.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
+  await expect(
+    page
+      .getByRole("region", { name: "Source selection before reading" })
+      .locator("input:checked"),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Select visible files", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Next files", exact: true }).click();
+  await readVisibleSources(page);
   await expect(page.getByText(/99 source files read/)).toBeVisible();
   expect(
     await page.evaluate(
@@ -361,6 +374,10 @@ test("large source projects can be narrowed before any file is read", async ({
       buffer: Buffer.from("print('small')"),
     },
   ]);
+  await page
+    .getByRole("region", { name: "Source selection before reading" })
+    .getByRole("checkbox", { name: /^small.py/ })
+    .check();
   await expect(
     page.getByRole("button", {
       name: "Read selected source files",
@@ -387,6 +404,7 @@ test("leaving during session creation does not commit a cancelled project", asyn
     mimeType: "text/plain",
     buffer: Buffer.from("def route(state):\n    return state['next']\n"),
   });
+  await readVisibleSources(page);
   await page.evaluate(async () => {
     await new Promise<void>((resolve) => {
       const r = indexedDB.open("skillproof-project-tutor-v1");
@@ -478,6 +496,7 @@ test("imports a real project snapshot and adapts a saved tutoring session", asyn
     mimeType: "text/plain",
     buffer: Buffer.from("def route(state):\n    return state['next']\n"),
   });
+  await readVisibleSources(page);
   await page
     .getByLabel("Learning goal")
     .fill(
