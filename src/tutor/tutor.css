@@ -82,9 +82,61 @@
 }
 .tutor-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(230px, 280px);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 24px;
+}
+.project-tutor .tutor-primary {
+  margin-top: 0;
+}
+.project-tutor .tutor-mode {
+  margin: 20px 0 24px;
+}
+.tutor-mode legend {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.tutor-mode-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+.project-tutor .tutor-mode-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-weight: 500;
+  cursor: pointer;
+}
+.project-tutor .tutor-mode input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.project-tutor .tutor-mode p {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+.tutor-backup-tools {
+  margin-top: 32px;
+}
+.project-tutor details.tutor-session-settings,
+.project-tutor details.tutor-backup-tools {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px 0;
+  margin: 12px 0;
+}
+.project-tutor .tutor-session-settings > details {
+  margin-top: 20px;
 }
 .tutor-primary,
 .tutor-secondary {

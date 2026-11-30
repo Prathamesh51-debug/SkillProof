@@ -2,6 +2,8 @@ import { readVisibleSources } from "./import-helpers";
 import { test, expect, type Page } from "playwright/test";
 
 async function openSection(page: Page, name: string) {
+  if (name === "Practice settings" || name === "Learning settings")
+    await openSection(page, "Session settings");
   const summary = page.getByText(name, { exact: true });
   if ((await summary.locator("..").getAttribute("open")) === null)
     await summary.click();
@@ -140,14 +142,13 @@ test("learns from exact source lines before practice and resumes saved stages", 
   await expect(
     page.getByRole("heading", { name: "A simpler return line explanation" }),
   ).toBeVisible();
-  await openSection(page, "Session recap");
+  await page.getByRole("button", { name: "History", exact: true }).click();
   await page
     .getByText("Code details · Reading the return line", { exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Reading the return line" }),
   ).toBeVisible();
-  await page.getByText("Session recap", { exact: true }).click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page.getByRole("button", { name: "Generate first question" }).click();
   await expect(
@@ -191,7 +192,7 @@ test("restoring a tutor backup resets the mounted session and refreshes saved se
   await expect(
     page.getByRole("heading", { name: "Backed up project · current session" }),
   ).toBeVisible();
-  await openSection(page, "Saved project sessions");
+  await openSection(page, "Backup and export");
   const exported = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download tutor backup", exact: true })
@@ -207,7 +208,9 @@ test("restoring a tutor backup resets the mounted session and refreshes saved se
       exact: true,
     })
     .click();
-  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("radio", { name: "Cloud with approval", exact: true })
+    .check();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: "Generate first question", exact: true })
@@ -215,7 +218,7 @@ test("restoring a tutor backup resets the mounted session and refreshes saved se
   await page
     .getByRole("button", { name: "Approve this payload", exact: true })
     .click();
-  await openSection(page, "Saved project sessions");
+  await openSection(page, "Backup and export");
   await page
     .getByLabel("Choose a project tutor JSON backup (maximum 32 MB)")
     .setInputFiles({
@@ -660,7 +663,6 @@ test("protects unsaved tutor answers on route changes, refresh and local session
     page.evaluate(() => window.location.reload()),
   ]);
   await expect(answer).toHaveValue("My unsaved explanation");
-  await page.getByText("Saved project sessions", { exact: true }).click();
   page.once("dialog", async (dialog) => {
     expect(dialog.type()).toBe("confirm");
     await dialog.dismiss();
@@ -686,7 +688,7 @@ test("protects unsaved tutor answers on route changes, refresh and local session
     page.getByRole("button", { name: /Resume My project/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: /Resume My project/ }).click();
-  await openSection(page, "Saved project sessions");
+  await openSection(page, "Backup and export");
   await page
     .getByRole("button", { name: "Import a different project", exact: true })
     .click();

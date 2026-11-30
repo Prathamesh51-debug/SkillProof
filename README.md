@@ -2,7 +2,7 @@
 
 **Make the skill yours.** Learn from your selected source code with guided AI lessons and adaptive practice questions. Use private device-only tutoring or approve individual cloud requests. SkillProof also includes a JavaScript practice workbench with executable checks.
 
-[Open the live demo](https://skillproof-ec9cb.web.app). No account, installation or personal API key is needed for cloud tutoring. Choose **Try demo project**, create a learning session, then select **Cloud tutoring with approval** under **AI mode**. Review the payload, approve it, and send. Device-only tutoring requires a compatible Chrome profile with its model available.
+[Open the live demo](https://skillproof-ec9cb.web.app). No account, installation or personal API key is needed for cloud tutoring. Choose **Try demo project**, create a learning session, then select **Cloud with approval** under **AI mode**. Review the payload, approve it, and send. Device-only tutoring requires a compatible Chrome profile with its model available.
 
 Start with a small project, explain its original behavior, predict a result, repair an implementation and run authored checks. Optional Firebase coaching offers contextual hints. A different challenge disables in-app assistance, and a retention task opens 24 hours after a successful transfer attempt.
 

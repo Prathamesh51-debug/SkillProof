@@ -43,7 +43,7 @@ const defaults: TutorConfig = {
   styles: "Explain the code, predict behavior, debug, and hypothetical twists",
 };
 type Operation = "question" | "assessment" | "lesson";
-type TutorView = "learn" | "practice";
+type TutorView = "learn" | "practice" | "history";
 export function ProjectTutor() {
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -601,28 +601,12 @@ export function ProjectTutor() {
       </button>
     </>
   );
-  const savedSessions = (
-    <details className="panel" open={!study && studies.length > 0}>
-      <summary>Saved project sessions</summary>
-      {studies.map((s) => (
-        <div key={s.id}>
-          <button disabled={busy} onClick={() => resume(s)}>
-            Resume {s.name} · {s.turns.length}/{s.config.count} questions
-          </button>
-        </div>
-      ))}
+  const backupTools = (
+    <details className="panel tutor-backup-tools">
+      <summary>Backup and export</summary>
       {study && (
-        <button
-          disabled={busy}
-          onClick={() => {
-            if (!confirmDiscardAnswer()) return;
-            resetImport();
-            current.current = undefined;
-            setStudy(undefined);
-            setAnswer("");
-          }}
-        >
-          Import a different project
+        <button onClick={() => void exportCurrentStudy()}>
+          Download private learning record
         </button>
       )}
       <TutorRecovery
@@ -642,6 +626,120 @@ export function ProjectTutor() {
           );
         }}
       />
+    </details>
+  );
+  const sessionHistory = study && (
+    <>
+      <h3>Session history</h3>
+      <p>Learning goal: {study.config.goal}</p>
+      <p>
+        {study.files.length} selected files ·{" "}
+        {study.turns.filter((turn) => turn.assessment).length} answers reviewed
+        · {study.turns.filter((turn) => turn.answer === "[Skipped]").length}{" "}
+        skipped · target {study.config.count} questions
+      </p>
+      <p>
+        AI feedback is advisory. Practice records show your activity during this
+        session.
+      </p>
+      {study.lessons?.map((saved, index) => (
+        <details key={index}>
+          <summary>
+            {teachingStageLabel(saved.stage)} · {saved.lesson.title}
+          </summary>
+          <LessonReader saved={saved} files={study.files} />
+        </details>
+      ))}
+      {study.turns.map((turn, index) => (
+        <details key={index}>
+          <summary>
+            {index + 1}. {turn.question.topic} ·{" "}
+            {turn.assessment?.assessment ??
+              (turn.answer === "[Skipped]" ? "skipped" : "awaiting answer")}
+          </summary>
+          <p>{turn.question.question}</p>
+          <p>
+            Question mode:{" "}
+            {turn.source === "ON_DEVICE" ? "device only" : "cloud"}
+          </p>
+          {turn.assessment && (
+            <p>
+              Assessment mode:{" "}
+              {turn.assessmentSource === "ON_DEVICE"
+                ? "device only"
+                : turn.assessmentSource === "IN_CLOUD"
+                  ? "cloud"
+                  : "not recorded in this older session"}
+            </p>
+          )}
+          <p>Your answer: {turn.answer || "Not submitted"}</p>
+          {turn.assessment && <p>{turn.assessment.feedback}</p>}
+        </details>
+      ))}
+
+      {!study.lessons?.length && !study.turns.length && (
+        <p>Your saved lessons and questions will appear here.</p>
+      )}
+    </>
+  );
+  const sessionTools = study && (
+    <details className="panel tutor-session-settings">
+      <summary>Session settings</summary>
+      <p>
+        {mode === "device"
+          ? "Device context limit: 16,000 characters."
+          : "Cloud context limit: 180,000 characters."}
+      </p>
+      {view === "practice" && (
+        <details className="panel">
+          <summary>Practice settings</summary>
+          <label>
+            Learning outline (editable)
+            <textarea
+              maxLength={3000}
+              value={outline}
+              disabled={busy}
+              onChange={(e) => {
+                invalidate();
+                setOutline(e.target.value);
+              }}
+              placeholder="The first question suggests topics. You can write one topic per line."
+            />
+          </label>
+          <label>
+            Guide the next question
+            <input
+              maxLength={1000}
+              value={direction}
+              disabled={busy}
+              onChange={(e) => {
+                invalidate();
+                setDirection(e.target.value);
+              }}
+              placeholder="Start simpler or ask about a different condition"
+            />
+          </label>
+          {study.turns.length < study.config.count && (
+            <p>{contextDescription("question")}</p>
+          )}
+        </details>
+      )}
+      <details className="panel">
+        <summary>Learning settings</summary>
+        {sessionSettings}
+      </details>
+    </details>
+  );
+  const savedSessions = (
+    <details className="panel" open={!study && studies.length > 0}>
+      <summary>Saved project sessions</summary>
+      {studies.map((s) => (
+        <div key={s.id}>
+          <button disabled={busy} onClick={() => resume(s)}>
+            Resume {s.name} · {s.turns.length}/{s.config.count} questions
+          </button>
+        </div>
+      ))}
     </details>
   );
   return (
@@ -697,12 +795,65 @@ export function ProjectTutor() {
             </section>
           </div>
           {savedSessions}
+          {backupTools}
         </>
       ) : (
         <>
           <h2 ref={sessionHeading} tabIndex={-1}>
             {study.name} · current session
           </h2>
+          {study && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (!confirmDiscardAnswer()) return;
+                resetImport();
+                current.current = undefined;
+                setStudy(undefined);
+                setAnswer("");
+              }}
+            >
+              Import a different project
+            </button>
+          )}
+          <fieldset className="tutor-mode" aria-label="AI mode">
+            <legend>AI mode</legend>
+            <div className="tutor-mode-options">
+              <label>
+                <input
+                  type="radio"
+                  name="tutor-mode"
+                  value="device"
+                  checked={mode === "device"}
+                  disabled={busy}
+                  onChange={() => {
+                    invalidate();
+                    setMode("device");
+                  }}
+                />
+                On this device
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="tutor-mode"
+                  value="cloud"
+                  checked={mode === "cloud"}
+                  disabled={busy}
+                  onChange={() => {
+                    invalidate();
+                    setMode("cloud");
+                  }}
+                />
+                Cloud with approval
+              </label>
+            </div>
+            <p>
+              {mode === "device"
+                ? "AI requests run locally in your browser."
+                : "Review each request before sending."}
+            </p>
+          </fieldset>
           <div
             className="tutor-tabs"
             role="group"
@@ -720,6 +871,12 @@ export function ProjectTutor() {
             >
               Practice
             </button>
+            <button
+              aria-pressed={view === "history"}
+              onClick={() => switchView("history")}
+            >
+              History
+            </button>
           </div>
           <div className="tutor-layout">
             <section
@@ -727,10 +884,16 @@ export function ProjectTutor() {
               ref={primaryPanel}
               tabIndex={-1}
               aria-label={
-                view === "learn" ? "Guided lesson" : "Project practice"
+                view === "history"
+                  ? "Session history"
+                  : view === "learn"
+                    ? "Guided lesson"
+                    : "Project practice"
               }
             >
-              {view === "learn" ? (
+              {view === "history" ? (
+                sessionHistory
+              ) : view === "learn" ? (
                 <>
                   <LessonWorkspace
                     key={study.id}
@@ -942,126 +1105,9 @@ export function ProjectTutor() {
                 {receipt && <p>{receipt.label}</p>}
               </div>
             </section>
-            <aside className="tutor-secondary" aria-label="Session tools">
-              <section className="panel">
-                <label>
-                  AI mode
-                  <select
-                    disabled={busy}
-                    value={mode}
-                    onChange={(e) => {
-                      invalidate();
-                      setMode(e.target.value as "device" | "cloud");
-                    }}
-                  >
-                    <option value="device">Private device-only tutoring</option>
-                    <option value="cloud">Cloud tutoring with approval</option>
-                  </select>
-                </label>
-                <p>
-                  {mode === "device"
-                    ? "Device-only requests run in your browser with a 16,000-character context limit."
-                    : "Review the exact contents before sending each cloud request. The context limit is 180,000 characters."}
-                </p>
-              </section>
-              {view === "practice" && (
-                <details className="panel">
-                  <summary>Practice settings</summary>
-                  <label>
-                    Learning outline (editable)
-                    <textarea
-                      maxLength={3000}
-                      value={outline}
-                      disabled={busy}
-                      onChange={(e) => {
-                        invalidate();
-                        setOutline(e.target.value);
-                      }}
-                      placeholder="The first question suggests topics. You can write one topic per line."
-                    />
-                  </label>
-                  <label>
-                    Guide the next question
-                    <input
-                      maxLength={1000}
-                      value={direction}
-                      disabled={busy}
-                      onChange={(e) => {
-                        invalidate();
-                        setDirection(e.target.value);
-                      }}
-                      placeholder="Start simpler or ask about a different condition"
-                    />
-                  </label>
-                  {study.turns.length < study.config.count && (
-                    <p>{contextDescription("question")}</p>
-                  )}
-                </details>
-              )}
-              <details className="panel">
-                <summary>Learning settings</summary>
-                {sessionSettings}
-              </details>
-              <details className="panel">
-                <summary>Session recap</summary>
-                <p>Learning goal: {study.config.goal}</p>
-                <p>
-                  {study.files.length} selected files ·{" "}
-                  {study.turns.filter((turn) => turn.assessment).length} answers
-                  reviewed ·{" "}
-                  {
-                    study.turns.filter((turn) => turn.answer === "[Skipped]")
-                      .length
-                  }{" "}
-                  skipped · target {study.config.count} questions
-                </p>
-                <p>
-                  AI feedback is advisory. Practice records show your activity
-                  during this session.
-                </p>
-                {study.lessons?.map((saved, index) => (
-                  <details key={index}>
-                    <summary>
-                      {teachingStageLabel(saved.stage)} · {saved.lesson.title}
-                    </summary>
-                    <LessonReader saved={saved} files={study.files} />
-                  </details>
-                ))}
-                {study.turns.map((turn, index) => (
-                  <details key={index}>
-                    <summary>
-                      {index + 1}. {turn.question.topic} ·{" "}
-                      {turn.assessment?.assessment ??
-                        (turn.answer === "[Skipped]"
-                          ? "skipped"
-                          : "awaiting answer")}
-                    </summary>
-                    <p>{turn.question.question}</p>
-                    <p>
-                      Question mode:{" "}
-                      {turn.source === "ON_DEVICE" ? "device only" : "cloud"}
-                    </p>
-                    {turn.assessment && (
-                      <p>
-                        Assessment mode:{" "}
-                        {turn.assessmentSource === "ON_DEVICE"
-                          ? "device only"
-                          : turn.assessmentSource === "IN_CLOUD"
-                            ? "cloud"
-                            : "not recorded in this older session"}
-                      </p>
-                    )}
-                    <p>Your answer: {turn.answer || "Not submitted"}</p>
-                    {turn.assessment && <p>{turn.assessment.feedback}</p>}
-                  </details>
-                ))}
-                <button onClick={() => void exportCurrentStudy()}>
-                  Download private learning record
-                </button>
-              </details>
-              {savedSessions}
-            </aside>
           </div>
+          {sessionTools}
+          {backupTools}
         </>
       )}
     </section>

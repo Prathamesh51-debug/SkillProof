@@ -13,7 +13,9 @@ async function openCloudLesson(page: Page) {
   });
   await readVisibleSources(page);
   await page.getByRole("button", { name: "Create learning session" }).click();
-  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("radio", { name: "Cloud with approval", exact: true })
+    .check();
   await page.getByRole("button", { name: "Generate lesson" }).click();
 }
 
@@ -133,7 +135,9 @@ test("cloud lessons send the exact current preview and discard a cancelled resul
   await page.getByRole("button", { name: /Resume My project/ }).click();
   await page.getByRole("button", { name: "Feature flow", exact: true }).click();
   await expect(page.getByRole("heading", { name: lessonTitle })).toHaveCount(0);
-  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("radio", { name: "Cloud with approval", exact: true })
+    .check();
   await generate.click();
   await approve.click();
   await send.click();
@@ -188,7 +192,9 @@ test("a cross-tab edit blocks stale tutor dispatch and private-record export", a
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
-  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("radio", { name: "Cloud with approval", exact: true })
+    .check();
   await page
     .getByRole("button", { name: "Generate first question", exact: true })
     .click();
@@ -203,7 +209,7 @@ test("a cross-tab edit blocks stale tutor dispatch and private-record export", a
     .click();
   await expect(page.getByText(/changed in another tab/)).toBeVisible();
   expect(externalCalls).toBe(0);
-  await page.getByText("Session recap", { exact: true }).click();
+  await page.getByText("Backup and export", { exact: true }).click();
   const downloads: string[] = [];
   page.on("download", (download) =>
     downloads.push(download.suggestedFilename()),
@@ -296,7 +302,9 @@ test("mixed tutoring modes retain separate question and assessment provenance", 
     page.getByRole("heading", { name: "What does route return?", exact: true }),
   ).toBeVisible();
   await page.getByLabel("Your answer").fill("It returns the next field.");
-  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("radio", { name: "Cloud with approval", exact: true })
+    .check();
   await page
     .getByRole("button", { name: "Review my answer", exact: true })
     .click();
@@ -389,7 +397,9 @@ test("cloud tutor requires approval of current source and discards a revoked res
     .getByRole("button", { name: "Create learning session", exact: true })
     .click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
-  await page.getByLabel("AI mode").selectOption("cloud");
+  await page
+    .getByRole("radio", { name: "Cloud with approval", exact: true })
+    .check();
   await page
     .getByRole("button", { name: "Generate first question", exact: true })
     .click();
@@ -400,6 +410,7 @@ test("cloud tutor requires approval of current source and discards a revoked res
   await page
     .getByRole("button", { name: "Approve this payload", exact: true })
     .click();
+  await page.getByText("Session settings", { exact: true }).click();
   await page.getByText("Practice settings", { exact: true }).click();
   await page
     .getByLabel("Guide the next question")
