@@ -1,92 +1,262 @@
-# SkillProof
+<p align="center">
+  <img src="assets/readme/skillproof-banner.svg" alt="SkillProof — understand your code, practise your reasoning, choose where AI runs" width="100%" />
+</p>
 
-**Make the skill yours.** Learn from your selected source code with guided AI lessons and adaptive practice questions. Use private device-only tutoring or approve individual cloud requests. SkillProof also includes a JavaScript practice workbench with executable checks.
+<p align="center">
+  <a href="https://skillproof-ec9cb.web.app"><strong>Try SkillProof</strong></a> ·
+  <a href="https://youtu.be/jkSTov_cDMc"><strong>Watch the demo</strong></a> ·
+  <a href="#try-the-hosted-demo">Quick start</a> ·
+  <a href="#the-complete-learning-workflow">Learning workflow</a> ·
+  <a href="#local-and-cloud-ai">Local and cloud AI</a> ·
+  <a href="#run-locally">Run locally</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
 
-[Open the live demo](https://skillproof-ec9cb.web.app). No account, installation or personal API key is needed for cloud tutoring. Choose **Try demo project**, create a learning session, then select **Cloud with approval** under **AI mode**. Review the payload, approve it, and send. Device-only tutoring requires a compatible Chrome profile with its model available.
+<p align="center">
+  <img alt="Firebase AI Logic" src="https://img.shields.io/badge/Firebase-AI_Logic-FFCA28?style=flat-square&amp;logo=firebase&amp;logoColor=FFCA28&amp;labelColor=342b35" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&amp;logo=react&amp;labelColor=342b35" />
+  <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&amp;logo=typescript&amp;labelColor=342b35" />
+  <img alt="IndexedDB local storage" src="https://img.shields.io/badge/Storage-IndexedDB-CDB5DF?style=flat-square&amp;labelColor=342b35" />
+  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache_2.0-A8D1BD?style=flat-square&amp;labelColor=342b35" /></a>
+</p>
 
-Start with a small project, explain its original behavior, predict a result, repair an implementation and run authored checks. Optional Firebase coaching offers contextual hints. A different challenge disables in-app assistance, and a retention task opens 24 hours after a successful transfer attempt.
+# Understand the project. Then explain it yourself.
+
+SkillProof helps developers learn unfamiliar code through source-linked lessons, practice questions and feedback on their reasoning. Bring a few files from your project, choose what you want to understand, and follow the explanation back to the original lines.
+
+Firebase AI Logic powers two explicit modes: **On this device** runs tutoring locally, while **Cloud with approval** sends only requests you review and approve. Source snapshots and learning history are saved in your browser.
+
+Built for **BuildHybridAI 2026** to make project understanding an active learning process. Imported code is studied as text; assessments are advisory.
+
+## Try the hosted demo
+
+No account, installation or personal API key is needed for hosted cloud tutoring.
+
+1. [Open SkillProof](https://skillproof-ec9cb.web.app) in desktop Chrome.
+2. Choose **Try demo project**, name the session and select **Create learning session**.
+3. Select **Cloud with approval**, then **Generate lesson**. Inspect the payload, choose **Approve this payload**, and **Send approved request**.
+4. Open a source citation to see the original highlighted code.
+5. Switch to **Practice**, generate a question, write an answer and request feedback. Each cloud operation requires fresh approval.
+6. Open **History** to revisit the session, or reload and resume it from the home screen.
+
+To keep inference local, choose **On this device** after checking model availability. Compatible Chrome hardware and an initial model download are required. See [local and cloud AI](#local-and-cloud-ai) for the processing and privacy boundaries.
+
+## Why SkillProof
+
+A generated explanation can feel clear while leaving important gaps in your understanding. SkillProof connects reading and practice in one workflow:
+
+- **Find the evidence.** Open a citation in the original source with line numbers and highlighted text.
+- **Test your reasoning.** Answer a question about actual behavior, branch order, boundaries or a hypothetical change.
+- **Get specific feedback.** Review the explanation of what your answer supports and what needs another look.
+- **Keep control.** Choose the files, the learning focus and where inference happens.
+- **Return to your work.** Resume saved sessions and review earlier lessons and answers.
+
+The learning loop is simple: **read an explanation → inspect the source → answer a question → review feedback → revisit the concept**. Saved practice and explicit inference controls keep that loop in one workspace.
+
+## The complete learning workflow
+
+![The learning workflow: choose source, set a goal, learn, inspect original code, practise, and revisit the saved record](assets/readme/learning-workflow.svg)
+
+### 1. Choose what to study
+
+Start with **Try demo project**, or choose your own project folder or individual source files. Folder discovery checks paths and sizes before reading contents. Common dependency folders, build output, hidden files, lockfiles and credential filenames are excluded.
+
+Files in the picker start **unchecked**. Choose the files to include, then select **Read selected source files** and inspect their contents. Selecting a folder does not upload its contents to a server. The bundled demo loads through its own explicit button.
+
+### 2. Set your learning goal
+
+Name the project and describe what you want to understand: the selected project as a whole, a particular feature, language behavior, or a specific concept. Configure the question target, difficulty and styles, then create a session.
+
+The app saves a source snapshot. It does not watch your filesystem; reimport to learn from later code changes.
+
+### 3. Learn from the selected code
+
+In **Learn**, move through three perspectives:
+
+- **Project overview:** what the supplied code does and where to start reading.
+- **Feature flow:** how a selected feature moves through the available functions and conditions.
+- **Code details:** why important lines, branches and edge cases behave as they do.
+
+Add a focus such as “explain why verification happens before urgency.” Each generated lesson includes source evidence and identifies context that remains unknown. Open a citation to inspect the original highlighted lines. Source coverage shows the excerpts used.
+
+### 4. Explain your reasoning
+
+Switch to **Practice**, inspect the question and its source, and answer in your own words. Questions can ask you to predict behavior, explain an implementation, or reason about an explicitly hypothetical change.
+
+For example, a Python learner might say that division by zero “returns a ValueError.” Feedback can point out the distinction between **raising an exception** and **returning a value**, then suggest what to examine next.
+
+### 5. Review feedback and follow up
+
+Request an answer review, inspect the advisory assessment and guide the next question. Earlier questions, submitted answers and recent feedback help shape follow-ups. Exact duplicate questions are rejected; semantic repetition can still occur.
+
+Question generation and answer review record their inference modes separately. A cloud question does not imply that its assessment also ran in the cloud.
+
+### 6. Resume, review and export
+
+Use **History** to revisit saved lessons and practice exchanges. Return to the home screen to resume a saved project. Learning preferences and backup/export controls are collapsed below the active workspace.
+
+Download a private learning record or tutor backup when needed. Backup restoration validates its contents before replacement and requires new cloud approval. Browser records belong to the same browser profile and origin; they do not automatically synchronize across devices.
+
+## Local and cloud AI
+
+**Running the website locally and running AI locally are different things.** A localhost session can still use cloud inference if you explicitly select it. The AI mode determines where generation runs.
+
+### On this device
+
+SkillProof calls Firebase AI Logic with `InferenceMode.ONLY_ON_DEVICE`. Inference uses the model made available by a compatible desktop Chrome installation, rather than sending the selected code for cloud inference.
+
+- Choose **On this device** for lessons, questions and answer reviews.
+- The browser must support the relevant model and may require an initial download.
+- Initial application/model setup needs connectivity; after preparation, supported device tutoring can operate offline.
+- Requests are bounded to **16,000 payload characters**, including their context.
+- Successful responses are checked for `InferenceSource.ON_DEVICE` and display an `ON_DEVICE` receipt.
+- If the model is unavailable or a request fails, the app does **not** automatically send it to the cloud.
+
+This runs an existing model; SkillProof does not train or fine-tune a model on your project. Browser eligibility, memory, speed and model availability vary by device. An offline-ready page alone is not proof that local AI inference is available.
+
+### Cloud with approval
+
+SkillProof uses `InferenceMode.ONLY_IN_CLOUD` with the Gemini Developer API backend through Firebase AI Logic. The configured cloud model is `gemini-3.5-flash-lite`.
+
+Every cloud operation follows the same boundary:
+
+1. Prepare the current user payload from bounded source excerpts, the learning goal, relevant context and the current answer when applicable.
+2. Display **Exact cloud payload** before inference starts.
+3. Wait for **Approve this payload**, then **Send approved request**.
+4. Obtain Firebase App Check attestation and recheck that approval still applies to the current state.
+5. Send the approved payload with the operation's fixed tutoring instructions.
+6. Validate the returned schema, source references and inference source before saving the result.
+
+Changing relevant inputs, changing mode, navigating or revoking approval invalidates the pending request. Stale or cancelled results are discarded. Approval is not permission to upload an entire folder or silently authorize future requests.
+
+Cloud mode needs internet access, configured Firebase AI Logic, App Check and available service quota. Payloads are bounded to **180,000 characters**, including context. Successful responses display an `IN_CLOUD` receipt.
+
+### The hybrid architecture
+
+![SkillProof architecture: selected code stays in a local session, then follows either device inference or explicitly approved cloud inference before validation and local saving](assets/readme/hybrid-architecture.svg)
+
+Both modes serve the same lesson and practice workflow. The learner selects the inference path; the app never automatically falls back between modes. The diagram describes the implemented data flow, not a generated map of the imported repository.
+
+## See the product
+
+The screenshots below come from the actual hosted application using synthetic example code. The saved lesson and feedback screenshots show genuine cloud responses from a production App Check acceptance run; they are not design mockups. Model output and timing vary.
+
+![SkillProof's actual project-selection introduction and Prism illustration](assets/readme/project-home.png)
+
+<details>
+<summary><strong>Source-linked lesson and highlighted original code</strong></summary>
+
+![A genuine hosted lesson with validated citations and the original Python source open](assets/readme/source-linked-lesson.png)
+
+</details>
+
+<details>
+<summary><strong>Practice question, learner answer and advisory feedback</strong></summary>
+
+![A genuine hosted question and answer assessment about verification branch priority](assets/readme/practice-feedback.png)
+
+</details>
+
+<details>
+<summary><strong>Review the cloud payload before approving</strong></summary>
+
+![The hosted app's exact cloud payload preview awaiting explicit approval](assets/readme/cloud-approval.png)
+
+</details>
+
+## Privacy and data boundaries
+
+- **Local records:** selected source snapshots, lessons and learning history are stored with Dexie in IndexedDB.
+- **Manual selection:** folder discovery does not automatically read every eligible file.
+- **Bounded context:** the full saved project and full history are not automatically included in every inference request. Coverage information describes the selected excerpts.
+- **Cloud consent:** cloud requests require current, explicit payload approval; switching modes never provides blanket permission.
+- **Source validation:** structured outputs are schema-checked, and quoted source spans must match the selected text at valid UTF-16 boundaries.
+- **Recovery:** backups are private exports, limited to 32 MB and validated before atomic replacement. Restored sessions get fresh identities and no reusable approval.
+- **Browser storage:** records stay in that browser profile and origin; they are not a synchronized cloud backup. Clearing site data removes them, so export a backup first.
+
+Filename exclusions cannot detect every secret embedded inside otherwise ordinary code. Inspect selected source and the cloud preview before sending sensitive content. App Check protects access to the service; it does not replace user consent or source inspection.
+
+## Authored JavaScript practice
+
+Alongside learning from your files, **Practice projects** includes three controlled exercises:
+
+- **Shopping cart:** quantities, discounts, coupons and shipping boundaries.
+- **Room scheduler:** half-open overlaps, room-specific conflicts and opening hours.
+- **Orders dashboard:** paid-only revenue, grouping and filtered averages.
+
+Nine authored tasks span practice, independent transfer and delayed retention. Learners explain the original behavior, make a prediction, edit code and run checked cases. In-app coaching is disabled during the independent challenge. A retention task opens 24 hours after the transfer pass.
+
+Only these authored JavaScript tasks use the bounded runner: a disposable worker inside an opaque-origin sandboxed iframe, restrictive CSP and a parent-enforced timeout. **Imported repositories are never executed, compiled or installed.**
 
 ## Run locally
 
-Use Node.js **24.12 or newer**, npm and desktop Chrome. The project was also exercised on the installed Node 24.11.1, which produced Firebase engine warnings; use the supported version for a fresh setup.
+Requirements: **Node.js 24.12 or newer**, npm, and installed desktop Google Chrome for the browser tests.
 
-```powershell
-cd D:\SkillProof
+```bash
+git clone https://github.com/Prathamesh51-debug/SkillProof.git
+cd SkillProof
 npm ci
 npm run dev
 ```
 
-Open **http://127.0.0.1:5195**. The page opens **Learn my code**. Use **Practice projects** for the three authored projects, executable checks and local learning records. These tools work without Firebase configuration.
+Open **http://127.0.0.1:5195**. Demo loading, source selection, saved-session management and the authored non-AI exercises do not need Firebase configuration. Actual AI generation requires the configuration below.
 
-For a local offline preview:
+For a production-shell preview:
 
-```powershell
+```bash
 npm run build
 npm run preview
 ```
 
-Open **http://127.0.0.1:5196** once online and wait for **offline ready**. Reload that same origin offline. Browser storage belongs to its origin: port 5195 and port 5196 have separate sessions.
+Open **http://127.0.0.1:5196** once online and wait for **offline ready** before testing an offline reload. Different ports are different browser origins and have separate local records.
 
-## What is included
+## Configure Firebase AI Logic
 
-The header's **Dark / Light** button changes appearance across all screens and remembers your preference. The initial appearance follows your system.
+The hosted demo already has its production configuration. A local checkout or fork needs its own configuration; no personal credentials are required to try the hosted cloud demo.
 
-**Learn my code** opens on the home page. Select **Try demo project** to load a small, bundled Python support-ticket workflow, or choose a project folder or individual source files. The grouped **Included files** view lets you select files and preview their contents. Choose a learning goal and **Create learning session**. Loading a demo, previewing source and saving a session work locally without Firebase.
+### Firebase Web configuration
 
-In **Learn**, start with **Project overview**, follow a feature under **Feature flow**, then inspect conditions and edge cases under **Code details**. Add an optional focus such as “explain verification priority in simpler terms.” Every generated lesson cites exact source quotes. Open a citation to see the original file with line numbers and highlighted evidence. **Source coverage** shows the excerpts used. Lessons point out context that remains unknown.
+1. Register a Firebase Web app in your project.
+2. Enable Firebase AI Logic with the Gemini Developer API backend.
+3. Copy `.env.example` to an ignored `.env.local` and fill in your Web app values:
 
-Open **Practice** for questions about the project and advisory AI feedback on your answers. Set the question target, difficulty and styles in the learning settings, and edit the outline in **Practice settings** before generating the first question. Answer the question you receive, review the feedback and guide the next question if needed. Changed learning settings create a fresh session and preserve earlier records. Saved sessions resume with their lessons, selected source and practice history.
+```dotenv
+VITE_FIREBASE_API_KEY=YOUR_PUBLIC_WEB_API_KEY
+VITE_FIREBASE_PROJECT_ID=YOUR_PROJECT_ID
+VITE_FIREBASE_APP_ID=YOUR_WEB_APP_ID
+VITE_APPCHECK_SITE_KEY=YOUR_REGISTERED_PUBLIC_SITE_KEY
+VITE_APPCHECK_LOCAL_DEBUG=false
+```
 
-Lesson generation, questions and answer reviews support Firebase device-only tutoring or explicitly approved cloud requests. Import limits are 100 files, 40,000 source characters per file and 120,000 total. Device requests allow 16,000 characters of payload and cloud requests allow 180,000, including history. Requests include bounded source excerpts and recent context, with counts showing what was left out. Full source and history stay local. Inspect the selected code and exact payload for embedded secrets before approving cloud. Reimport to use source changes. **Download tutor backup** preserves tutor sessions separately from the authored-exercise backup in Settings.
+Firebase Web identifiers and a reCAPTCHA site key are public configuration values. Service-account keys, App Check debug tokens and local environment files must stay out of Git. Restart Vite after changing configuration.
 
-Folder discovery scans filenames and sizes first. It skips dependency folders, caches, build output, hidden files, common credential filenames and lockfiles. No uploaded files are preselected or read automatically, even for a small folder or a single file. Check the files yourself using the path filter and paged source picker, then select **Read selected source files**. **Select visible files** explicitly selects only the current page. Additional folder exclusions are under **Advanced import options**. Actual character limits apply after reading.
+### Device setup
 
-- Shopping cart: quantities, per-line discounts, coupon boundaries and shipping rules.
-- Room scheduler: half-open overlap, room-specific conflicts and opening hours.
-- Orders dashboard: paid-only revenue, grouping and filtered averages.
-- Nine authored challenges with checked reference solutions and 5–6 cases each.
-- Automatic IndexedDB draft saving, revision-bound test results, assistance and checked-prediction history.
-- Browser-contained JavaScript execution with network/storage isolation and a deadline.
-- Device-only hints and explicitly approved cloud coaching using the Firebase AI Logic SDK.
-- Independent transfer tasks, delayed retests, Markdown learning records and JSON backup/restore.
-- Offline production application shell and responsive keyboard-accessible screens.
+Use an eligible desktop Chrome installation, follow the [Firebase hybrid Web setup](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started), and allow the model's initial download. Check availability, select **On this device**, then make an actual request and inspect its `ON_DEVICE` receipt. Availability alone does not establish successful inference.
 
-## Configure actual Firebase coaching
+### Cloud setup and App Check
 
-1. Copy `.env.example` to ignored `.env.local`.
-2. Add a Firebase Web app’s `apiKey`, `projectId` and `appId`. These Web configuration fields are public application identifiers, not a service-account credential.
-3. Enable Firebase AI Logic with the Gemini Developer API in that project.
-4. For local development set `VITE_APPCHECK_LOCAL_DEBUG=true`. Restart Vite and request cloud coaching once. Privately register the SDK-generated App Check debug token in Firebase Console → App Check → Apps → Manage debug tokens. Never put the token in chat, logs, a screenshot or Git. The Firebase SDK itself exposes its initial debug token in the development browser console; application code does not log it.
-5. For device hints use supported **desktop Chrome 139+**, enable the model as described in Firebase’s guide, and allow its initial download. Settings includes an availability check. That check alone does not prove inference works.
-6. Open a practice project and choose **Get a device hint**. A successful result reports `ON_DEVICE`. For cloud coaching choose **Review cloud payload**, inspect the JSON, **Approve this payload**, then **Get cloud coaching**. A successful result reports `IN_CLOUD`.
+For production, register the Web app with a compatible App Check provider, configure the allowed Hosting domains and keep enforcement enabled. SkillProof uses the Firebase SDK's reCAPTCHA Enterprise provider. See [Firebase App Check for AI Logic](https://firebase.google.com/docs/ai-logic/app-check).
 
-Private hints use `ONLY_ON_DEVICE`; failures never silently send the draft to cloud. Cloud hints use `ONLY_IN_CLOUD` with App Check and `gemini-3.5-flash-lite`. The exact current user payload is approved; the fixed coaching instruction is in `src/ai/firebase.ts`. Edits, revocation, cross-tab changes, reset and navigation invalidate pending responses. Only selected current practice content is sent, not the entire learning history.
+For localhost development only, set `VITE_APPCHECK_LOCAL_DEBUG=true`, restart Vite, and attempt a cloud request. Privately register the SDK-generated debug token in Firebase Console under **App Check → Apps → Manage debug tokens**. The SDK displays its development token in the browser console; keep it out of chat, recordings and Git. Debug mode is restricted to development on localhost and is not a production setup.
 
-[Firebase hybrid setup](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [Inference configuration](https://firebase.google.com/docs/ai-logic/hybrid/web/configuration-options) · [App Check](https://firebase.google.com/docs/ai-logic/app-check)
+Implementation entry points: [mode and model configuration](src/ai/config.ts), [Firebase adapters](src/ai/firebase.ts), [approval lifecycle](src/ai/consent.ts), and [source context validation](src/tutor/context.ts).
 
-## Manual acceptance test
+## Testing your session
 
-### Guided project tutor
+1. Choose **Try demo project** and create a learning session.
+2. Select an available inference mode and generate a project overview. For cloud mode, inspect, approve and send the payload.
+3. Open a citation and compare the highlighted text with the original source.
+4. Generate a practice question, submit an answer and inspect its advisory assessment and separate inference receipt.
+5. Open **History**, reload and resume the saved session.
+6. Preview a cloud request, revoke approval and confirm that it cannot be sent under that revoked grant.
+7. Download a synthetic tutor backup, restore it and confirm that the next cloud request requires fresh approval.
 
-1. On **Learn my code**, select **Try demo project**, preview `support_workflow.py` and create a learning session.
-2. With Firebase configured, generate a **Project overview** on device. Open a citation and check the highlighted lines against the original source. Select **Feature flow** and **Code details** to try different teaching stages.
-3. In cloud mode, preview the exact current lesson payload. Approve and revoke it, then preview it again before approving and sending.
-4. Switch to **Practice**, generate a question and review an answer. Refresh and resume the session to check that the lesson, citation and reviewed answer are saved.
+To test offline device tutoring, first make a successful device request while online. Set the application tab offline in Chrome DevTools, make another focused request and check for `ON_DEVICE`. Restore networking afterward. This tests tab-level offline behavior; it is not a claim that every browser supports local AI.
 
-### Authored exercises
+## Automated checks and runtime evidence
 
-1. Start the shopping cart. Explain why the original function ignores quantity. Predict its actual result, **500**.
-2. Run the starter: some checks fail. Open a written hint or request configured AI coaching; assistance is recorded.
-3. Repair the implementation and run checks. You can reveal the practice reference solution if needed; that is also recorded as assistance.
-4. Select **Start independent challenge**. Coaching and solution controls disappear. Implement the new coupon rule and pass its checks.
-5. Select **Schedule retention check**. It stays locked for 24 hours. The automated test uses an explicitly simulated clock; no actual learner-retention outcome is claimed.
-6. Visit Progress and export a report. Initial wrong predictions remain recorded after corrections.
-7. Edit a draft, navigate away and return; it should persist. Editing code hides the old passing result.
-8. In Settings download a backup, restore it and reopen the project. Restore replaces local sessions; export first if you want to preserve current work.
-
-## Verification
-
-```powershell
+```bash
 npm run lint
 npm run typecheck
 npm test
@@ -95,22 +265,95 @@ npm run test:e2e
 npm run format:check
 ```
 
-Playwright uses installed Google Chrome. Browser execution and IndexedDB are real. Coaching tests run the actual Firebase adapter against a controlled Chrome-model fixture and intercepted Firebase/App Check responses. They do **not** establish genuine model access or coaching quality. See runtime status.
+The last verified application snapshot passed **115 unit tests and 38 browser tests**, plus lint, types, formatting and production build. Playwright uses installed Google Chrome. Browser storage, source imports and authored runner behavior are real; automated inference tests use controlled model/backend fixtures.
 
-## Boundaries
+Separate genuine hosted checks observed:
 
-The project tutor reads selected source as text. Lessons and assessments are advisory and cover the supplied excerpts. Learner dependencies and execution are outside the tutor workflow. It supports at most 100 questions per session; exact repeated questions are rejected, while semantic paraphrases can still occur. Assessment labels are AI advice, and question/assessment inference modes are recorded separately. Backups are private data, bounded to 32 MB, and replace only their own tutor or authored-exercise store. Restore creates fresh tutor identities to reject stale writes from other tabs.
+- Production reCAPTCHA Enterprise App Check and seven `IN_CLOUD` operations covering lessons, questions, assessment, follow-up and an independent TypeScript import. A request without an App Check token was rejected.
+- `ON_DEVICE` lessons, questions and assessment in a compatible, already model-enabled Chrome profile.
+- A device follow-up and assessment while the application tab was offline, with no requests recorded in that interval.
+- Citation navigation, consent revocation, saved-session resume, backup recovery and offline-shell reopening.
 
-The authored JavaScript workbench executes only its controlled exercises. It stores the full current session and up to 200 attempts, refusing further history rather than discarding milestones silently.
+A fresh Chrome profile also reported its device model unavailable. Device results above were collected separately from the latest layout-only release. These observations establish particular successful runs, not universal hardware support, zero failures, semantic correctness or improved learner outcomes. Detailed private receipts are excluded from Git.
 
-The worker/iframe runner provides browser containment and interruption, not a hardened multi-tenant execution service or a hard memory quota. Test cases and authored solutions can be inspected in client code. External help and device-clock changes cannot be detected. Results are self-directed practice records, not certificates, hiring decisions or proof of general mastery. AI feedback can be wrong, and an explanation-length check does not verify understanding.
+## Deployment
 
-Effectiveness versus ordinary exercises plus an existing assistant remains untested. The pilot protocol describes an honest way to measure it.
+The live application is served by Firebase Hosting as static files; there is no continuously running application server to wake up. Cloud inference still depends on network access, App Check and provider availability/quota.
 
-## Delivery
+Validate a configured production release without publishing:
 
-The app is deployed at [skillproof-ec9cb.web.app](https://skillproof-ec9cb.web.app), using the dedicated `skillproof` Hosting target in project `threadmark-ec9cb`. Genuine hosted cloud tutoring, production App Check, backup/restore, offline reload and authored challenges have been tested. `npm run release:build` validates production settings and records release asset hashes; `npm run hosting:verify` checks the local Hosting emulator. Future deployments require authorization and must use the dedicated `hosting:skillproof` target. See the delivery guide for recording steps and exact runtime evidence.
+```bash
+npm run release:build
+npm run hosting:verify
+```
 
-Design · Implementation plan · Progress and review · Demo and submission
+The existing site uses the dedicated `skillproof` target in Firebase project `threadmark-ec9cb`. A fork must configure its own Firebase project and Hosting target. For this existing site, deployment is explicitly target-scoped:
 
-Apache 2.0. Selected Firebase/local-storage/offline patterns were adapted from Threadmark, retaining its license. No private research records, databases or credentials are included.
+```bash
+npm run firebase -- deploy --only hosting:skillproof --project threadmark-ec9cb
+```
+
+The release check validates production settings and offline asset hashes. Hosting verification uses a local emulator. Save unfinished work and reopen old tabs to load a new offline shell; clearing site data would erase local sessions.
+
+## Troubleshooting
+
+<details>
+<summary><strong>On-device AI is unavailable or still downloading</strong></summary>
+
+Check model availability in Settings and let the initial download finish while online. An offline-ready application shell does not mean the browser model is ready. If the browser or hardware is ineligible, explicitly choose **Cloud with approval**. The app never switches modes for you.
+
+</details>
+
+<details>
+<summary><strong>A cloud request fails or browser verification is rejected</strong></summary>
+
+Copy any unfinished answer, check connectivity, reload, and review and approve the request again. If the failure continues, contact the app owner. Local developers should verify their Firebase configuration and privately registered debug token; production deployments should verify the site key and allowed domains while keeping App Check enforcement enabled.
+
+</details>
+
+<details>
+<summary><strong>A folder is too large or the import button is disabled</strong></summary>
+
+Select at least one supported file and keep the selection within the displayed limits. Use the source-path filter, deselect unnecessary files or choose a smaller feature folder. Dependencies and generated output are excluded, but the remaining source can still exceed the budget. Each file must be selected explicitly.
+
+</details>
+
+<details>
+<summary><strong>A saved session is missing on another browser or port</strong></summary>
+
+Open the same browser profile and application origin used to create it. The hosted site, localhost development server and preview server have separate IndexedDB records. Use the private tutor backup to move records between them; restoration replaces the destination tutor records, so back those up first.
+
+</details>
+
+## Code map
+
+```text
+src/
+  tutor/          Source import, guided lessons, practice, history and recovery
+  ai/             Firebase adapters, mode configuration and request consent
+  curriculum.ts   Authored JavaScript projects and checked task definitions
+  runner.ts       Bounded exercise runner and validated result handling
+  store.ts        Authored-exercise IndexedDB persistence
+  service-worker.js
+e2e/              Browser regression scenarios
+examples/         Synthetic source for tutoring demonstrations
+assets/readme/    Project diagrams and actual product screenshots
+scripts/          Firebase, production release and Hosting verification helpers
+```
+
+## Current limits
+
+- Source import: **100 files**, **40,000 characters per file**, **120,000 total**.
+- Inference context: **16,000 characters on device**, **180,000 in cloud**, including request context.
+- Up to **100 questions per tutor session**; context is excerpt-based, not an exhaustive whole-repository map.
+- AI feedback is advisory. Exact quote validation does not prove an explanation or citation is semantically relevant.
+- No imported-project execution, dependency installation, compiler verification or automatic code repair.
+- The authored runner is browser containment, not a hardened multi-tenant execution service or a hard memory quota.
+- External assistance and device-clock changes cannot be detected. Results are practice records, not hiring assessments or proficiency certificates.
+- Learning gains and retention benefits have not been measured against existing alternatives.
+
+## Technology and license
+
+React 19, TypeScript 6, Vite 8, Firebase AI Logic, the Gemini Developer API, Firebase App Check, Firebase Hosting, Dexie/IndexedDB, Zod, Vitest and Playwright.
+
+Released under [Apache License 2.0](LICENSE). Selected Firebase, local-storage and offline-shell patterns were adapted from Threadmark, retaining its license. Synthetic examples contain no customer records. No private research databases, credentials or learner records are included.

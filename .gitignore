@@ -12,3 +12,12 @@ coverage/
 .release/
 .firebase-emulator.local.json
 .firebase/
+
+# Local editor instructions and development planning
+AGENTS.md
+CLAUDE.md
+.agents/
+.codex/
+.claude/
+.cursor/
+/docs/
