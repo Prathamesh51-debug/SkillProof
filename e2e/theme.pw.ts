@@ -57,6 +57,9 @@ for (const width of [390, 1440])
     await page.goto("/");
     await page.getByRole("button", { name: "Try demo project" }).click();
     await expect(page.getByLabel("Project name")).toBeVisible();
+    for (const selector of ["h1", ".tutor-intro p", "input:not([type=checkbox])", "button.primary:not(:disabled)"]) {
+      await expect(page.locator(selector).first()).toBeVisible();
+    }
     const contrast = await page.evaluate(() => {
       const luminance = (color: string) => {
         const channels = color
